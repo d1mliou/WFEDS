@@ -1,0 +1,9 @@
+data/
+outputs/
+.env
+__pycache__/
+.ipynb_checkpoints/
+.pytest_cache/
+
+# OSMnx HTTP cache (created in the working dir when scripts run)
+cache/
