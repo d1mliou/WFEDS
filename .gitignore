@@ -7,3 +7,5 @@ __pycache__/
 
 # OSMnx HTTP cache (created in the working dir when scripts run)
 cache/
+
+tmp/
