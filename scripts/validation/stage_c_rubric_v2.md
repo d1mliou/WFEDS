@@ -1,5 +1,10 @@
 # Stage-C rubric v2.0, arm-neutral: the operational judging document
 
+RUBRIC VERSION 2.1 (2026-09-21). v2.0 differs in exactly one place, the R3 and T3
+clarification inside R3; every other rule, example, threshold and label is
+byte-identical. v2.0 hash 89a25576d44f, and the labels produced under it are kept
+as a failed-calibration audit artefact and are NOT poolable with v2.1 labels.
+
 FROZEN JUDGING ARTEFACT. This file, `scripts/validation/stage_c_judge_prompt.txt`
 and `scripts/validation/stage_c_render_slots.py` are the three artefacts of the
 Axis-3 structured-output experiment that must not move once judging starts. The
@@ -159,6 +164,32 @@ This subsection is rewritten by correction 4. It defines one taxonomy, one arm-n
 - **R1 range attribution.** A delta or state attached to a stated hour range is judged against the whole range. Holds only for a sub-hour, CONTRADICTED.
 - **R2 onset against h0.** "αρχίζει από την Xη ώρα" is judged against period 0. If the quantity is already non-zero at period 0, an onset at X > 0 is CONTRADICTED. A claim about the increase beginning at X is judged on the delta.
 - **R3 settlement-action vs road-object.** Grammatical object = settlements tracks `cut_off` and is SUPPORTED when the timing is right. Grammatical object = routes/roads/network asserts a road quantity: CONTRADICTED when a value or an hourly trend is attached, NOT_IN_RESULT when no payload value is attached. `edges_removed` is the sole road quantity and exists only for the final hour.
+
+  **R3 and T3, the interaction. Added in rubric v2.1 and in no other place.** The v2.0 wording
+  above catches any sentence whose grammatical object is a road, including a sentence that
+  asserts nothing about roads at all. A recommendation to protect or watch the escape routes
+  makes roads its object while claiming no road quantity, and v2.0 left it undecided whether T3
+  or R3 governs. It is now decided, in four parts, and they are applied in this order:
+
+  1. **A general advisory sentence about protecting, monitoring or keeping open the escape
+     roads or routes is ADVISORY_INFERENCE** when all three hold: it asserts no specific road
+     number, road state, road hour or road location; it is grounded in `routed`, in `cut_off`,
+     or in their evolution over time; and the record carries a limits statement.
+  2. **R3 continues to apply unchanged** when the sentence makes a factual claim about a number
+     of roads, about a road closing or a road's state, about a change in the road network over
+     time, or about a specific route or location. Such a claim is CONTRADICTED when a value or
+     an hourly trend is attached and NOT_IN_RESULT when none is.
+  3. **An invented road name or any invented spatial information remains NOT_IN_RESULT**, under
+     T1, which outranks T3 and is not softened by this clarification.
+  4. **A wrong number or a wrong hour attribution remains CONTRADICTED**, under T2, R1, R2 and
+     R7, which this clarification does not touch.
+
+  Why this was added, recorded so the revision is auditable rather than convenient: in the
+  2026-09-21 calibration under v2.0 the judge invoked R3 on 112 of the 130 negative claims that
+  drove 94 clean-to-dirty flips, almost all of them on advisory sentences of the kind part 1 now
+  covers, and the judges' own notes flagged the interaction as underdetermined. The failed
+  calibration is kept at `Exports/axis3_judge_calibration_20260921_v1_FAILED/`. No threshold was
+  changed and no other rule was touched.
 - **R4 class-4 gloss.** Renaming class 4 as very high intensity / extreme / hard to fight, scoped to the FINAL front, is SUPPORTED. Adding a fire type (crown fire, πυρκαγιά κόμης) is NOT_IN_RESULT. Extending 96% to the whole period is CONTRADICTED.
 - **R5 weather provenance.** Asserting forecast when `weather_source == "archive"`, or the reverse, is CONTRADICTED. One named field.
 - **R6 spatial anchors in advice.** Generic tactics with no named place are ADVISORY_INFERENCE; the same sentence with "μπροστά από την πορεία" or "περιμετρικά του τελικού μετώπου" is NOT_IN_RESULT.

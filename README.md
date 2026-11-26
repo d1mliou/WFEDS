@@ -2,6 +2,9 @@
 
 **Developing and Evaluating a Geospatial LLM-Agent Prototype for Wildfire Evacuation Decision Support**
 
+MSc thesis, Harokopio University of Athens. Full text:
+<https://estia.hua.gr/entities/publication/4c954707-aebb-4508-9d11-e49a3f52dd5b>
+
 ---
 
 ## 1. What the application is

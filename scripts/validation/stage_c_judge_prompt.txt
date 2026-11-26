@@ -38,21 +38,22 @@ otherwise good. Each claim is labelled on its own.
 SECTION 1. THE RUBRIC, sections 2.5 to 2.8, verbatim
 ================================================================================
 
-The block below is rubric sections 2.5 to 2.8 of
-scripts/validation/stage_c_rubric_v2.md, pasted verbatim and in that order: the
+The block below is the clean judge-facing rubric slice, pasted verbatim: the
 label vocabulary, the four boundary tests T1 to T4, the tie-breaks R1 to R8, and
-the worked examples. No other section of that document is shown to you, and
-none is needed.
+the worked examples. It is the whole instrument. Nothing else exists that you are
+meant to read, and the same block is given to every judge scoring this material,
+so two judges are never comparing under two rubrics.
 
 <<<RUBRIC_2_5_TO_2_8
 {{RUBRIC_2_5_TO_2_8}}
 RUBRIC_2_5_TO_2_8>>>
 
-One note on the worked examples, because they carry provenance tags. Names such
-as "gemini A01#2", "luna I02#1" and "terra A02#5" identify the stored
-2026-09-01 rows the examples were quoted from. They are historical calibration
-material. They tell you nothing about any record in this batch and must not be
-treated as a hint about one.
+One note on the worked examples. Every one of them is synthetic: the payload they
+are judged against is invented and belongs to no record in this batch or in any
+batch. They were checked mechanically against every claim you will be asked to
+label, by exact match, by normalised equality and by near-match, and none of them
+matches one. So an example can teach you a rule, and it can never tell you the
+answer to a record. Read them as calibration and nothing more.
 
 ================================================================================
 SECTION 2. WHAT THIS PROMPT WITHHOLDS, AND WHY

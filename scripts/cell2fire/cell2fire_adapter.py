@@ -112,9 +112,10 @@ def perimeter_from_grid(grid, transform, burned_values=BURNED_VALUES):
     raster-artifact fragments (a large fire otherwise polygonises into ~1000+
     pieces / ~15k vertices that make every downstream `distance()` crawl - the
     per-timestep hang debugged 2026-07-02), then `simplify()` drops
-    the staircase vertices. Both act below the data's own 1-cell resolution, so
-    no real information is lost (area delta <1%; the honest burned area remains
-    `n_cells` x cell^2)."""
+    the staircase vertices. Closing fills narrow gaps and increases the
+    polygon's enclosed area; it is an analysis footprint, not an exact
+    burned-cell area. The latter remains `n_cells` x cell^2.
+    """
     mask = np.isin(grid, burned_values)
     if not mask.any():
         return None
