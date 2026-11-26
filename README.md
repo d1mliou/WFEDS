@@ -182,10 +182,8 @@ tests/               pytest suite
 
 Branches: `main` = current system. `legacy-main` = frozen pre-Docker (WSL/Telegram-only) state.
 
-## Next steps
+## Status
 
-The implementation is complete end to end; the remaining thesis work is evaluation
-and write-up: **system-level validation** of the agent (parameter extraction,
-tool-call sequencing, faithfulness of the narration to the tool outputs - the design
-of this evaluation is not yet fixed), scenario-comparison metrics, and a bounded
-sensitivity analysis on the project's own parameters.
+The implementation is complete end to end, and so is the thesis built on it: the
+evaluation and the write-up are finished and the thesis is published. The full text
+is linked at the top of this README.
