@@ -1,14 +1,19 @@
-data/
-outputs/
+# Environment and secrets
 .env
+
+# Python
 __pycache__/
+venv/
+.venv/
 .ipynb_checkpoints/
 .pytest_cache/
-
-# OSMnx HTTP cache (created in the working dir when scripts run)
-cache/
-
-.tmp*/
 _pytest_tmp*/
 
+# Data, outputs and caches
+data/
+outputs/
+cache/
+
+# Temporary files
 tmp/
+.tmp*/
