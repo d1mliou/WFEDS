@@ -30,15 +30,41 @@ _FIXTURES_DATA_DIR = _REPO_ROOT / "tests" / "fixtures" / "data"
 
 
 @pytest.fixture(autouse=True)
-def _clean_data_dir_env(monkeypatch):
+def _clean_data_dir_env(tmp_path, monkeypatch):
     """Every test in this module starts from a blank slate: none of the three
-    resolution env vars set. Real machines (this one included) have OneDrive /
-    OneDriveCommercial set in the ambient environment, and the root conftest.py
-    sets WFEDS_DATA_DIR for the whole pytest session -- both would otherwise leak
-    into these tests and hide bugs in the resolution order."""
+    resolution env vars set and no repository data folder. Real machines (this one
+    included) have OneDrive / OneDriveCommercial set in the ambient environment and
+    a real <repo>/data folder, and the root conftest.py sets WFEDS_DATA_DIR for the
+    whole pytest session -- all of these would otherwise leak into these tests and
+    hide bugs in the resolution order."""
     monkeypatch.delenv("WFEDS_DATA_DIR", raising=False)
     monkeypatch.delenv("OneDriveCommercial", raising=False)
     monkeypatch.delenv("OneDrive", raising=False)
+    monkeypatch.setattr(_paths, "_REPO_DATA", tmp_path / "no_repo_data_folder")
+
+
+def test_repo_data_folder_wins_over_onedrive_vars(tmp_path, monkeypatch):
+    repo_data = tmp_path / "repo" / "data"
+    repo_data.mkdir(parents=True)
+    onedrive_data = tmp_path / "OneDriveRoot" / "Working progress" / "Scripts" / "Data"
+    onedrive_data.mkdir(parents=True)
+
+    monkeypatch.setattr(_paths, "_REPO_DATA", repo_data)
+    monkeypatch.setenv("OneDriveCommercial", str(tmp_path / "OneDriveRoot"))
+
+    assert _paths.get_data_dir() == repo_data
+
+
+def test_wfeds_data_dir_override_wins_over_repo_data_folder(tmp_path, monkeypatch):
+    repo_data = tmp_path / "repo" / "data"
+    repo_data.mkdir(parents=True)
+    override = tmp_path / "explicit_override"
+    override.mkdir()
+
+    monkeypatch.setattr(_paths, "_REPO_DATA", repo_data)
+    monkeypatch.setenv("WFEDS_DATA_DIR", str(override))
+
+    assert _paths.get_data_dir() == override
 
 
 def test_wfeds_data_dir_override_wins_over_onedrive_vars(tmp_path, monkeypatch):

@@ -1,7 +1,8 @@
 """Resolve the WFEDS data directory in a machine-independent way.
 
-The project data lives in OneDrive so it syncs across the two work computers,
-but the absolute path is NOT portable: the Windows user folder differs per
+The project data lives in the repository's own ``data/`` folder (git-ignored)
+since 2026-11-27. Before that it lived in OneDrive so it synced across the two
+work computers; that location is kept as a fallback. An absolute path is NOT portable: the Windows user folder differs per
 machine, so a hard-coded
 ``C:/Users/<name>/...`` breaks on the other computer. OneDrive, however, exports
 its synced root as an environment variable on every machine where it is set up,
@@ -9,9 +10,10 @@ so we resolve the data folder from that instead of hard-coding a username.
 
 Resolution order (first hit wins):
   1. ``WFEDS_DATA_DIR``     explicit override -- full path to the Data folder
-  2. ``OneDriveCommercial`` set by OneDrive for Business
-  3. ``OneDrive``           generic OneDrive root
-For 2/3 the relative tail ``Working progress/Scripts/Data`` is appended.
+  2. ``<repo>/data``        the repository's own data folder, if it exists
+  3. ``OneDriveCommercial`` set by OneDrive for Business
+  4. ``OneDrive``           generic OneDrive root
+For 3/4 the relative tail ``Working progress/Scripts/Data`` is appended.
 
 Import this from any script:
     from _paths import DATA_DIR
@@ -23,6 +25,7 @@ import os
 from pathlib import Path
 
 _DATA_REL = Path("Working progress") / "Scripts" / "Data"   # fixed sub-path to the Data workspace inside OneDrive
+_REPO_DATA = Path(__file__).resolve().parents[2] / "data"   # <repo>/data, git-ignored
 
 
 def get_data_dir() -> Path:
@@ -37,6 +40,8 @@ def get_data_dir() -> Path:
     override = os.environ.get("WFEDS_DATA_DIR")             # 1st choice: explicit override, if you set it
     if override:
         path, how = Path(override), "the WFEDS_DATA_DIR override"
+    elif _REPO_DATA.is_dir():                               # 2nd choice: the repository's own data folder
+        path, how = _REPO_DATA, "the repository data folder"
     else:                                                   # else: find OneDrive's root from the system
         path = how = None
         for var in ("OneDriveCommercial", "OneDrive"):      # Business account first, then generic OneDrive
@@ -47,8 +52,8 @@ def get_data_dir() -> Path:
 
     if path is None:                                        # no env var found -> stop with a clear message
         raise RuntimeError(
-            "Could not locate the WFEDS data directory: none of WFEDS_DATA_DIR / "
-            "OneDriveCommercial / OneDrive is set.\n"
+            "Could not locate the WFEDS data directory: there is no <repo>/data folder "
+            "and none of WFEDS_DATA_DIR / OneDriveCommercial / OneDrive is set.\n"
             "Fix: sign in to OneDrive, or set WFEDS_DATA_DIR to the full path of\n"
             "  '<OneDrive>/Working progress/Scripts/Data'."
         )

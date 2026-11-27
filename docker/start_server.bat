@@ -18,10 +18,11 @@ if errorlevel 1 (
 )
 
 rem --- 2. resolve the data folder machine-independently (same logic as _paths.py) ---
-set "DATA_DIR=%OneDriveCommercial%\Working progress\Scripts\Data"
+set "DATA_DIR=%CD%\data"
+if not exist "%DATA_DIR%" set "DATA_DIR=%OneDriveCommercial%\Working progress\Scripts\Data"
 if not exist "%DATA_DIR%" set "DATA_DIR=%OneDrive%\Working progress\Scripts\Data"
 if not exist "%DATA_DIR%" (
-    echo ERROR: data folder not found via OneDriveCommercial/OneDrive env vars.
+    echo ERROR: data folder not found in the repo data folder or via OneDriveCommercial/OneDrive env vars.
     pause
     exit /b 1
 )
