@@ -159,6 +159,32 @@ def test_temporal_indicator_and_censoring():
     assert t["S2"]["extra_hours"] == 0
 
 
+def test_state_differences_full_and_clearance_independent():
+    stored = {"S1": ("ok", "A", 2.0), "S2": ("cut_off", None, None), "S3": ("impacted", None, None)}
+    other = {"S1": ("ok", "B", 5.0), "S2": ("ok", "A", 3.0), "S3": ("impacted", None, None)}
+    # at the run's own clearance every routing difference counts
+    assert [d[0] for d in svd.state_differences(stored, other, full=True)] == ["S1", "S2"]
+    # at another clearance routed/cut_off and destinations may change
+    assert svd.state_differences(stored, other, full=False) == []
+    # but the at-risk set and the impacted ones may not
+    other_bad = dict(other, S3=("cut_off", None, None), S4=("ok", "A", 1.0))
+    assert [d[0] for d in svd.state_differences(stored, other_bad, full=False)] == ["S3", "S4"]
+
+
+def test_plan_changes_counts_each_kind_apart():
+    def plan(h, dest, edges):
+        return dict(baseline_hour=h, dest_id=dest, edges=edges)
+    ref = {"S1": plan(0, "D", [(1, 2, 0)]), "S2": plan(1, "D", [(1, 2, 0)]),
+           "S3": plan(2, "E", [(3, 4, 0)]), "S4": plan(3, "E", [])}
+    other = {"S1": plan(0, "D", [(1, 2, 0)]), "S2": plan(2, "F", [(5, 6, 0)]),
+             "S3": plan(2, "E", [(3, 5, 0)]), "S5": plan(4, "D", [])}
+    ch = svd.plan_changes(ref, other)
+    assert ch["baseline_hour_changed"] == ["S2"] and ch["destination_changed"] == ["S2"]
+    assert ch["same_destination_other_route"] == ["S3"]
+    assert ch["only_in_reference"] == ["S4"] and ch["only_in_other"] == ["S5"]
+    assert ch["n_destination_changed"] == 1
+
+
 def test_removed_edges_is_the_set_difference_by_identity():
     g = _graph()
     cut = g.copy()

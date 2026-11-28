@@ -124,6 +124,30 @@ def parallel_key_conflicts(graph, node_path, weight_a, weight_b):
     return out
 
 
+def state_differences(stored, new, full=True):
+    """Differences between stored and recomputed per-settlement states of one
+    hour. Both map settlement_id -> (status, destination, route_km).
+
+    full=True   (the clearance the run was made with): the at-risk set, every
+                status, and destination and length of every routed settlement
+                must agree.
+    full=False  (another clearance): only what the clearance cannot change must
+                agree - the at-risk set and which settlements are impacted.
+                Routed or cut_off, destinations and lengths may differ.
+    Returns a list of (settlement_id, stored_value, new_value)."""
+    diffs = []
+    for sid in sorted(set(stored) | set(new)):
+        a, b = stored.get(sid), new.get(sid)
+        if a is None or b is None:
+            diffs.append((sid, a, b))
+        elif full and (a[0] != b[0] or (a[0] == "ok" and (
+                a[1] != b[1] or abs(a[2] - b[2]) > LENGTH_TOL_KM))):
+            diffs.append((sid, a, b))
+        elif not full and (a[0] == "impacted") != (b[0] == "impacted"):
+            diffs.append((sid, a, b))
+    return diffs
+
+
 def removed_edges(graph, cut_graph):
     """Edge identities present in `graph` and absent from `cut_graph`."""
     return set(graph.edges(keys=True)) - set(cut_graph.edges(keys=True))
@@ -423,6 +447,10 @@ def reconstruct(run_name=DEFAULT_RUN, clearance_m=DEFAULT_CLEARANCE_M):
     graph = load_graph()
 
     saved_margin = er.SAFE_MARGIN_M
+    # The stored run was made with the WFEDS clearance. Only then can its states
+    # and destinations be compared one to one; at other clearances only what does
+    # not depend on the clearance is compared (see state_differences).
+    full_agreement = float(clearance_m) == float(saved_margin)
     er.SAFE_MARGIN_M = float(clearance_m)
     try:
         hours, checks = [], []
@@ -482,12 +510,7 @@ def reconstruct(run_name=DEFAULT_RUN, clearance_m=DEFAULT_CLEARANCE_M):
                         (str(r["status"]), r["refuge"], r["route_km"]) for _, r in s.iterrows()}
             new_state = {settlement_id(r[NAME_COL], r.geometry.x, r.geometry.y):
                          (str(r["status"]), r["refuge"], r["route_km"]) for _, r in iz.iterrows()}
-            state_diff = []
-            for sid in sorted(set(st_state) | set(new_state)):
-                a, b = st_state.get(sid), new_state.get(sid)
-                if a is None or b is None or a[0] != b[0] or (
-                        a[0] == "ok" and (a[1] != b[1] or abs(a[2] - b[2]) > LENGTH_TOL_KM)):
-                    state_diff.append((sid, a, b))
+            state_diff = state_differences(st_state, new_state, full=full_agreement)
 
             stored_removed = summary[t]["edges_removed"]
             checks.append(dict(
@@ -527,6 +550,8 @@ def reconstruct(run_name=DEFAULT_RUN, clearance_m=DEFAULT_CLEARANCE_M):
     agreement = dict(
         run=run_name,
         clearance_m=float(clearance_m),
+        stored_clearance_m=float(saved_margin),
+        agreement_mode="full" if full_agreement else "clearance-independent only",
         hours=len(hours),
         stored_hours=len(summary),
         all_agree=ok,
@@ -745,11 +770,11 @@ def plot_failures(folder):
     plt.close(fig)
 
 
-def run_all(run_name, clearance_m):
+def run_all(run_name, clearance_m, base=None):
     """Steps 1 to 4 and the figure into one new folder. Returns the folder."""
     hours, agreement = reconstruct(run_name, clearance_m)
     stamp = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S_%f")
-    folder = EXPORTS_DIR / f"{run_name}_{int(clearance_m)}m_{stamp}"
+    folder = (base or EXPORTS_DIR) / f"{run_name}_{int(clearance_m)}m_{stamp}"
     folder.mkdir(parents=True, exist_ok=False)
     (folder / "reconstruction.json").write_text(json.dumps(hours, indent=1, default=str), encoding="utf-8")
     (folder / "agreement.json").write_text(json.dumps(agreement, indent=1, default=str), encoding="utf-8")
@@ -788,10 +813,10 @@ def compare_runs(a, b):
                 files=files)
 
 
-def run_double(run_name, clearance_m):
+def run_double(run_name, clearance_m, base=None, return_folders=False):
     """Step 5: the whole analysis twice, results compared byte for byte."""
-    a = run_all(run_name, clearance_m)
-    b = run_all(run_name, clearance_m)
+    a = run_all(run_name, clearance_m, base)
+    b = run_all(run_name, clearance_m, base)
     report = compare_runs(a, b)
     report["created_utc"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
     for folder in (a, b):
@@ -801,7 +826,145 @@ def run_double(run_name, clearance_m):
         if not f["identical"]:
             print(f"  DIFFERS: {name}")
     print(f"folders: {a.relative_to(DATA_DIR)} and {b.name}")
+    if return_folders:
+        return report["identical"], a, b
     return 0 if report["identical"] else 1
+
+
+def plan_changes(plans_ref, plans_other):
+    """How the static plans of another clearance differ from the reference
+    clearance. Each kind of change is counted on its own:
+      baseline_hour_changed   plan in both, frozen at a different hour
+      destination_changed     plan in both, different destination
+      same_destination_other_route  plan in both, same destination, other edges
+      only_in_reference / only_in_other   plan in one clearance only
+    Returns a dict of counts and the settlement lists."""
+    both = sorted(set(plans_ref) & set(plans_other))
+    out = dict(
+        baseline_hour_changed=[s for s in both
+                               if plans_ref[s]["baseline_hour"] != plans_other[s]["baseline_hour"]],
+        destination_changed=[s for s in both if plans_ref[s]["dest_id"] != plans_other[s]["dest_id"]],
+        same_destination_other_route=[s for s in both
+                                      if plans_ref[s]["dest_id"] == plans_other[s]["dest_id"]
+                                      and plans_ref[s]["edges"] != plans_other[s]["edges"]],
+        only_in_reference=sorted(set(plans_ref) - set(plans_other)),
+        only_in_other=sorted(set(plans_other) - set(plans_ref)),
+    )
+    out.update({f"n_{k}": len(v) for k, v in list(out.items())})
+    return out
+
+
+def _scenario(folder):
+    hours = json.loads((folder / "reconstruction.json").read_text(encoding="utf-8"))
+    plans, never = static_plans(hours)
+    rows = static_status(hours, plans)
+    cons = json.loads((folder / "consistency.json").read_text(encoding="utf-8"))
+    return hours, plans, never, rows, cons
+
+
+def plot_sensitivity(base, per_threshold):
+    """One panel per clearance, in the form of the single-run figure."""
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    from matplotlib.ticker import MaxNLocator
+
+    fig, axes = plt.subplots(1, len(per_threshold), figsize=(3.2 * len(per_threshold), 3.4),
+                             sharey=True)
+    for ax, (c, by_hour) in zip(axes, per_threshold.items()):
+        h = [r["hour"] for r in by_hour]
+        n = [r["all_n"] for r in by_hour]
+        fs = [r["all_static_failed"] for r in by_hour]
+        co = [r["all_dynamic_cut_off"] for r in by_hour]
+        ax.step(h, n, where="mid", color="0.6", linestyle="--", label="Comparable settlements")
+        ax.step(h, fs, where="mid", color="#b2182b", label="Static plan failed")
+        ax.step(h, co, where="mid", color="#2166ac", label="Dynamic (WFEDS) cut_off")
+        ax.fill_between(h, co, fs, step="mid", color="#b2182b", alpha=0.15, linewidth=0,
+                        label="Access kept by rerouting")
+        ax.set_title(f"Clearance {int(c)} m", fontsize=10)
+        ax.set_xticks(range(0, max(h) + 1, 6))
+        ax.set_xlabel("Simulation hour")
+        ax.yaxis.set_major_locator(MaxNLocator(integer=True))
+        ax.grid(axis="y", color="0.9")
+    axes[0].set_ylabel("Settlements")
+    axes[0].legend(frameon=False, fontsize=7, loc="upper left")
+    fig.tight_layout()
+    fig.savefig(base / "sensitivity_failures.png", dpi=300)
+    plt.close(fig)
+
+
+def run_sensitivity(run_name, clearances, reference=DEFAULT_CLEARANCE_M):
+    """Experiment 2: every clearance as a self-contained scenario, each run
+    twice, then compared with the reference clearance."""
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S")
+    base = EXPORTS_DIR / f"sensitivity_{run_name}_{stamp}"
+    base.mkdir(parents=True, exist_ok=False)
+    if reference not in clearances:
+        raise SystemExit("the reference clearance must be among the clearances")
+
+    folders, identical = {}, {}
+    for c in clearances:
+        same, a, _b = run_double(run_name, c, base, return_folders=True)
+        folders[c], identical[c] = a, same
+    if not all(identical.values()):
+        raise SystemExit(f"a double run differed: {identical}")
+
+    data = {c: _scenario(f) for c, f in folders.items()}
+    common = sorted(set.intersection(*(set(d[1]) for d in data.values())))
+    ref_plans = data[reference][1]
+
+    summary, common_rows, per_threshold = [], [], {}
+    for c, (hours, plans, never, rows, cons) in data.items():
+        ind = indicators(rows, plans)
+        per_threshold[c] = ind["by_hour"]
+        pres = ind["by_hour_preserved"]
+        kept_hours = [r["hour"] for r in pres if r["preserved"]]
+        last = ind["by_hour"][-1]
+        extra = sorted(x["extra_hours"] for x in ind["temporal"] if x["extra_hours"] is not None)
+        ch = plan_changes(ref_plans, plans)
+        summary.append(dict(
+            clearance_m=int(c),
+            static_plans=len(plans),
+            subgroup_A=sum(p["subgroup"] == "A" for p in plans.values()),
+            subgroup_B=sum(p["subgroup"] == "B" for p in plans.values()),
+            never_routed=len(never),
+            transitions_routed_to_cut_off=cons["transitions"]["n_transitions"],
+            checks_all_ok=cons["all_ok"],
+            max_kept_by_rerouting=max((r["preserved"] for r in pres), default=0),
+            hours_with_access_kept=len(kept_hours),
+            last_hour_with_access_kept=max(kept_hours, default=None),
+            last_hour_comparable=last["all_n"],
+            last_hour_static_failed=last["all_static_failed"],
+            last_hour_dynamic_cut_off=last["all_dynamic_cut_off"],
+            settlements_gaining_hours=sum(e > 0 for e in extra),
+            extra_hours=" ".join(map(str, extra)),
+            **{k: ch[k] for k in ch if k.startswith("n_")},
+        ))
+        sub_plans = {s: plans[s] for s in common}
+        sub_ind = indicators([r for r in rows if r["settlement_id"] in common], sub_plans)
+        for r in sub_ind["by_hour"]:
+            common_rows.append(dict(clearance_m=int(c), hour=r["hour"], comparable=r["all_n"],
+                                    static_failed=r["all_static_failed"],
+                                    dynamic_cut_off=r["all_dynamic_cut_off"]))
+
+    write_csv(base / "sensitivity_summary.csv", summary, list(summary[0]))
+    write_csv(base / "sensitivity_common_subset_by_hour.csv", common_rows, list(common_rows[0]))
+    changes = {int(c): plan_changes(ref_plans, data[c][1]) for c in clearances}
+    (base / "sensitivity_plan_changes.json").write_text(json.dumps(changes, indent=1), encoding="utf-8")
+    plot_sensitivity(base, per_threshold)
+    (base / "provenance_sensitivity.json").write_text(json.dumps(dict(
+        created_utc=datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        run=run_name, clearances=[float(c) for c in clearances], reference=float(reference),
+        common_subset_size=len(common),
+        scenario_folders={int(c): f.name for c, f in folders.items()},
+        code={"static_vs_dynamic.py": _sha256(Path(__file__)), "git_commit": _git_commit()},
+    ), indent=1), encoding="utf-8")
+
+    print(f"\ncommon subset: {len(common)} settlements with a plan at every clearance")
+    for s in summary:
+        print(s)
+    print(f"written to {base.relative_to(DATA_DIR)}")
+    return 0
 
 
 def main(argv=None):
@@ -809,13 +972,18 @@ def main(argv=None):
     ap.add_argument("--run", default=DEFAULT_RUN)
     ap.add_argument("--clearance", type=float, default=DEFAULT_CLEARANCE_M,
                     help="destination clearance from the exposure zone, metres")
-    ap.add_argument("--step", choices=("reconstruct", "static", "checks", "indicators", "double"),
+    ap.add_argument("--step", choices=("reconstruct", "static", "checks", "indicators", "double",
+                                       "sensitivity"),
                     default="double", help="default: the whole analysis twice, compared")
+    ap.add_argument("--clearances", type=float, nargs="+", default=[0, 250, 500, 1000],
+                    help="clearances for --step sensitivity, metres")
     ap.add_argument("--folder", help="step-1 output folder name (default: the latest for run and clearance)")
     args = ap.parse_args(argv)
 
     if args.step == "double":
         return run_double(args.run, args.clearance)
+    if args.step == "sensitivity":
+        return run_sensitivity(args.run, args.clearances)
     if args.step != "reconstruct":
         folder = EXPORTS_DIR / args.folder if args.folder else _latest_folder(args.run, args.clearance)
         return {"static": run_static, "checks": run_checks, "indicators": run_indicators}[args.step](folder)
