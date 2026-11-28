@@ -1,0 +1,167 @@
+"""Tests for the pure helpers of scripts/validation/static_vs_dynamic.py.
+
+The data-backed reconstruction is checked against the stored run itself (its
+own agreement report); these tests pin the small rules it is built on."""
+
+import networkx as nx
+import pytest
+
+import static_vs_dynamic as svd
+
+
+def _graph():
+    g = nx.MultiDiGraph()
+    # a -> b has two parallel edges: key 0 is shorter, key 1 has lower friction cost
+    g.add_edge("a", "b", key=0, length=100.0, evac_w=500.0)
+    g.add_edge("a", "b", key=1, length=120.0, evac_w=130.0)
+    g.add_edge("b", "c", key=0, length=50.0, evac_w=50.0)
+    return g
+
+
+def test_settlement_id_rounds_coordinates_to_decimetre():
+    assert svd.settlement_id("Voutas", 438078.04, 4302643.96) == "Voutas@438078.0,4302644.0"
+
+
+def test_assert_unique_ids_accepts_distinct_and_rejects_duplicates():
+    svd.assert_unique_ids(["a@1.0,2.0", "a@1.0,3.0"])
+    with pytest.raises(ValueError, match="not unique"):
+        svd.assert_unique_ids(["a@1.0,2.0", "b@0.0,0.0", "a@1.0,2.0"])
+
+
+def test_path_edges_picks_lowest_weight_parallel_edge():
+    g = _graph()
+    assert svd.path_edges(g, ["a", "b", "c"], "evac_w") == [("a", "b", 1), ("b", "c", 0)]
+    assert svd.path_edges(g, ["a", "b", "c"], "length") == [("a", "b", 0), ("b", "c", 0)]
+
+
+def test_parallel_key_conflicts_reports_only_disagreeing_hops():
+    g = _graph()
+    assert svd.parallel_key_conflicts(g, ["a", "b", "c"], "evac_w", "length") == [("a", "b", 1, 0)]
+    g["a"]["b"][1]["length"] = 90.0          # now both rules pick key 1
+    assert svd.parallel_key_conflicts(g, ["a", "b", "c"], "evac_w", "length") == []
+
+
+def _hour(t, status, routes=None, removed=(), candidates=("D", "E"), eligible=("D", "E")):
+    return dict(period=t, status=status, routes=routes or {}, removed=[list(e) for e in removed],
+                candidate_ids=list(candidates), eligible_ids=list(eligible))
+
+
+def _route(dest, edges, km=2.0):
+    return dict(dest_id=dest, dest_name=dest, length_km=km, edges=[list(e) for e in edges])
+
+
+def _toy_hours():
+    e1, e2 = (1, 2, 0), (2, 3, 0)
+    return [
+        # hour 0: S1 routed (subgroup A), S2 at risk but cut off, S3 not yet at risk
+        _hour(0, {"S1": "ok", "S2": "cut_off"}, {"S1": _route("D", [e1, e2])}),
+        # hour 1: S2 routed for the first time (subgroup B); nothing removed yet
+        _hour(1, {"S1": "ok", "S2": "ok", "S3": "cut_off"},
+              {"S1": _route("D", [e1, e2]), "S2": _route("E", [e2])}),
+        # hour 2: edge e1 removed; D left the candidate pool; E within clearance
+        _hour(2, {"S1": "ok", "S2": "cut_off", "S3": "impacted"},
+              {"S1": _route("F", [(5, 6, 0)], km=3.5)}, removed=[e1],
+              candidates=("E", "F"), eligible=("F",)),
+    ]
+
+
+def test_static_plans_groups_and_never_routed():
+    plans, never = svd.static_plans(_toy_hours())
+    assert {s: p["subgroup"] for s, p in plans.items()} == {"S1": "A", "S2": "B"}
+    assert plans["S2"]["baseline_hour"] == 1 and plans["S2"]["dest_id"] == "E"
+    assert never == ["S3"]
+
+
+def test_static_status_failure_causes_and_comparable_set():
+    hours = _toy_hours()
+    plans, _ = svd.static_plans(hours)
+    rows = {(r["settlement_id"], r["hour"]): r for r in svd.static_status(hours, plans)}
+
+    assert ("S2", 0) not in rows                       # no plan before its baseline hour
+    assert not rows[("S1", 1)]["static_failed"]
+    s1 = rows[("S1", 2)]                               # edge cut and destination left the pool
+    assert s1["fail_edge"] and s1["n_cut_edges"] == 1
+    assert s1["fail_destination"] and s1["dest_not_candidate"] and not s1["dest_within_clearance"]
+    assert s1["dynamic_dest_id"] == "F" and s1["comparable"]
+    s2 = rows[("S2", 2)]                               # destination still a candidate but not eligible
+    assert not s2["fail_edge"] and s2["dest_within_clearance"] and not s2["dest_not_candidate"]
+    assert s2["dynamic_status"] == "cut_off" and s2["comparable"]
+
+
+def test_static_status_marks_impacted_and_not_at_risk_as_not_comparable():
+    hours = _toy_hours()
+    hours[2]["status"]["S1"] = "impacted"
+    del hours[2]["status"]["S2"]
+    plans, _ = svd.static_plans(hours)
+    rows = {(r["settlement_id"], r["hour"]): r for r in svd.static_status(hours, plans)}
+    assert not rows[("S1", 2)]["comparable"]
+    assert rows[("S2", 2)]["dynamic_status"] == "not_at_risk" and not rows[("S2", 2)]["comparable"]
+
+
+def _checks(hours):
+    plans, _ = svd.static_plans(hours)
+    return svd.consistency_checks(hours, plans, svd.static_status(hours, plans))
+
+
+def test_consistency_checks_pass_on_a_consistent_toy_run():
+    res = _checks(_toy_hours())
+    assert res["all_ok"]
+    assert res["transitions"]["transitions"] == [("S2", 2)]
+    assert res["loss_of_access"]["checked"] > 0
+
+
+def test_loss_of_access_violation_is_caught():
+    hours = _toy_hours()
+    hours[2]["eligible_ids"] = ["E", "F"]           # S2's destination stays eligible...
+    hours[2]["candidate_ids"] = ["E", "F"]           # ...yet the dynamic run says cut_off
+    res = _checks(hours)
+    assert not res["loss_of_access"]["ok"] and ("S2", 2) in res["loss_of_access"]["violations"]
+    assert not res["transitions"]["ok"] and not res["all_ok"]
+
+
+def test_recovery_of_a_static_route_is_recorded():
+    hours = _toy_hours()
+    hours.append(_hour(3, {"S1": "ok", "S2": "cut_off"}, {"S1": _route("F", [(5, 6, 0)])},
+                       removed=[], candidates=("D", "E", "F"), eligible=("D", "E", "F")))
+    res = _checks(hours)
+    assert not res["cumulative"]["ok"]
+    assert {"settlement_id": "S1", "hour": 3, "was_edge": True, "was_destination": True} \
+        in res["cumulative"]["recoveries"]
+
+
+def _indicators(hours, pop=None):
+    plans, _ = svd.static_plans(hours)
+    return svd.indicators(svd.static_status(hours, plans), plans, pop, block=1)
+
+
+def test_indicators_failure_counts_and_denominators():
+    ind = _indicators(_toy_hours())
+    h2 = next(r for r in ind["by_hour"] if r["hour"] == 2)
+    assert (h2["all_n"], h2["all_static_failed"], h2["all_dynamic_cut_off"]) == (2, 2, 1)
+    assert (h2["A_n"], h2["B_n"]) == (1, 1)
+    assert h2["all_static_share"] == 1.0 and h2["all_dynamic_share"] == 0.5
+
+
+def test_preserved_access_kind_signed_delta_and_unknown_population():
+    ind = _indicators(_toy_hours(), pop={"S1": None, "S2": 40})
+    (p,) = ind["preserved"]
+    assert p["settlement_id"] == "S1" and p["hour"] == 2
+    assert p["kind"] == "changed_destination" and p["delta_length_km"] == 1.5
+    h2 = next(r for r in ind["by_hour_preserved"] if r["hour"] == 2)
+    assert (h2["population_known"], h2["population_unknown"]) == (0, 1)
+
+
+def test_temporal_indicator_and_censoring():
+    t = {x["settlement_id"]: x for x in _indicators(_toy_hours())["temporal"]}
+    assert t["S1"]["first_static_failure"] == 2 and t["S1"]["dynamic_right_censored"]
+    assert t["S1"]["extra_hours"] is None and t["S1"]["censored_at"] == 2
+    assert t["S2"]["first_static_failure"] == 2 and t["S2"]["first_dynamic_cut_off"] == 2
+    assert t["S2"]["extra_hours"] == 0
+
+
+def test_removed_edges_is_the_set_difference_by_identity():
+    g = _graph()
+    cut = g.copy()
+    cut.remove_edge("a", "b", key=0)
+    assert svd.removed_edges(g, cut) == {("a", "b", 0)}
+    assert svd.removed_edges(g, g.copy()) == set()
