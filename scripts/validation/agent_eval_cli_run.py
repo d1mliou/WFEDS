@@ -101,16 +101,28 @@ def command(claude_exe, case, effort, contract, mcp_config_path):
     return argv
 
 
-def is_finished(stream_path):
-    """True when the transcript ends in a result record that is not an error.
+def tool_connected(parsed):
+    """True when the session started with the tool server connected and the
+    tool offered to the model. Without it the model answers with no tool at all,
+    which is a fault of the harness, not an answer to score."""
+    init = parsed.get("init") or {}
+    servers = {s.get("name"): s.get("status") for s in init.get("mcp_servers") or []}
+    return servers.get(SERVER) == "connected" and TOOL_IN_CLIENT in (init.get("tools") or [])
 
-    A run that ended in a client error (a usage limit, a dropped connection) is
-    not an answer of the model, so it is repeated rather than scored."""
+
+def is_finished(stream_path):
+    """True when the transcript shows the tool connected and ends in a result
+    record that is not an error.
+
+    A run that ended in a client error (a usage limit, a dropped connection) or
+    started without the tool is not an answer of the model, so it is repeated
+    rather than scored."""
     p = Path(stream_path)
     if not p.exists():
         return False
-    res = cli.parse_stream(p.read_text(encoding="utf-8").splitlines())["result"]
-    return res is not None and not res.get("is_error")
+    parsed = cli.parse_stream(p.read_text(encoding="utf-8").splitlines())
+    res = parsed["result"]
+    return res is not None and not res.get("is_error") and tool_connected(parsed)
 
 
 def limit_wait(stream_path, now, max_wait=6 * 3600):
@@ -235,6 +247,7 @@ def score(base, cases):
             case_id, rep = d.name.rsplit("_r", 1)
             row = cli.row_from_run(by_id[case_id], d / "stream.jsonl", d / "tool_calls.jsonl",
                                    contract, _to_utc)
+            row["tool_connected"] = True              # is_finished admits no other run
             row["rep"], row["cell"] = int(rep), cell
             rows.append(row)
         with open(cdir / "agent_eval_raw.jsonl", "w", encoding="utf-8", newline="\n") as f:
@@ -256,6 +269,9 @@ def main(argv=None):
     ap.add_argument("--k", type=int, default=5)
     ap.add_argument("--score", action="store_true", help="score the finished runs and stop")
     a = ap.parse_args(argv)
+    # The tool server starts in each run's empty temporary folder, so every path
+    # it is given must be absolute.
+    a.cases = str(Path(a.cases).resolve())
 
     cases = [json.loads(l) for l in Path(a.cases).read_text(encoding="utf-8").splitlines() if l.strip()]
     if a.cases_only:
@@ -285,6 +301,10 @@ def main(argv=None):
             stamp = datetime.now().strftime("%H:%M:%S")
             print(f"{stamp} [{i}/{len(todo)}] {cell} {case['id']} r{rep}: "
                   f"{res.get('subtype', 'no result')}{' ERROR' if res.get('is_error') else ''}", flush=True)
+            if not tool_connected(parsed):
+                print("stopping: the tool server did not connect, so the model had no tool; "
+                      "see stderr.txt and mcp_config.json", flush=True)
+                return 2
             if parsed["result"] and not res.get("is_error"):
                 break
             wait = limit_wait(run_dir(base, cell, case["id"], rep) / "stream.jsonl", time.time())

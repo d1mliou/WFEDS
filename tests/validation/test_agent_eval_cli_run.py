@@ -47,16 +47,29 @@ def test_mcp_config_points_at_the_tool_script(tmp_path):
     assert s["env"]["WFEDS_DATA_DIR"] == str(tmp_path)
 
 
+_INIT_OK = {"type": "system", "subtype": "init", "tools": [run.TOOL_IN_CLIENT],
+            "mcp_servers": [{"name": "wfeds", "status": "connected"}]}
+_INIT_FAILED = {"type": "system", "subtype": "init", "tools": [],
+                "mcp_servers": [{"name": "wfeds", "status": "failed"}]}
+_RESULT = {"type": "result", "subtype": "success", "result": "x"}
+
+
+def _write(p, *events):
+    p.write_text("\n".join(json.dumps(e) for e in events) + "\n", encoding="utf-8")
+    return p
+
+
 def test_is_finished(tmp_path):
     p = tmp_path / "stream.jsonl"
     assert not run.is_finished(p)
-    p.write_text(json.dumps({"type": "system", "subtype": "init"}) + "\n", encoding="utf-8")
-    assert not run.is_finished(p)
-    with open(p, "a", encoding="utf-8") as f:
-        f.write(json.dumps({"type": "result", "subtype": "success", "result": "x"}) + "\n")
-    assert run.is_finished(p)
-    p.write_text(json.dumps({"type": "result", "subtype": "success", "is_error": True}) + "\n",
-                 encoding="utf-8")
+    assert not run.is_finished(_write(p, _INIT_OK))
+    assert run.is_finished(_write(p, _INIT_OK, _RESULT))
+    assert not run.is_finished(_write(p, _INIT_OK, {**_RESULT, "is_error": True}))
+
+
+def test_a_run_without_the_tool_is_never_finished(tmp_path):
+    p = _write(tmp_path / "stream.jsonl", _INIT_FAILED, _RESULT)
+    assert not run.tool_connected(cli.parse_stream(p.read_text(encoding="utf-8").splitlines()))
     assert not run.is_finished(p)
 
 
