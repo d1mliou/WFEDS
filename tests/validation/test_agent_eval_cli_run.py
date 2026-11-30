@@ -1,0 +1,80 @@
+"""Tests for the run script of the Claude Code route. No test starts the client."""
+
+import json
+
+from scripts.validation import agent_eval_cli as cli
+from scripts.validation import agent_eval_cli_run as run
+
+
+def _case():
+    return {"id": "A01", "category": "x", "user_text": "Τρέξε", "pins": [[38.8, 23.2]], "gold": {}}
+
+
+def _flag(argv, name):
+    return argv[argv.index(name) + 1]
+
+
+def test_command_gives_only_the_agents_prompt_and_tool(tmp_path):
+    import agent
+    argv = run.command("claude", _case(), "low", "free", tmp_path / "m.json")
+    assert argv[:3] == ["claude", "-p", cli.user_message(_case())]
+    assert _flag(argv, "--model") == run.MODEL and _flag(argv, "--effort") == "low"
+    assert _flag(argv, "--system-prompt") == agent.SYSTEM_PROMPT
+    assert _flag(argv, "--tools") == "" and _flag(argv, "--setting-sources") == ""
+    assert _flag(argv, "--allowedTools") == "mcp__wfeds__run_fire_scenario"
+    assert "--strict-mcp-config" in argv and "--no-session-persistence" in argv
+    assert "--json-schema" not in argv
+
+
+def test_structured_adds_the_frozen_schema(tmp_path):
+    from final_answer_schema import FINAL_ANSWER_SCHEMA
+    argv = run.command("claude", _case(), "high", "structured", tmp_path / "m.json")
+    assert _flag(argv, "--effort") == "high"
+    assert json.loads(_flag(argv, "--json-schema")) == FINAL_ANSWER_SCHEMA
+
+
+def test_clean_env_drops_claude_and_anthropic_variables():
+    env = run.clean_env({"PATH": "p", "ANTHROPIC_API_KEY": "k", "ANTHROPIC_BASE_URL": "u",
+                         "CLAUDE_EFFORT": "max", "CLAUDECODE": "1", "claude_x": "y", "HOME": "h"})
+    assert env == {"PATH": "p", "HOME": "h"}
+
+
+def test_mcp_config_points_at_the_tool_script(tmp_path):
+    cfg = run.mcp_config("A01", "cases.jsonl", tmp_path / "log.jsonl", tmp_path)
+    s = cfg["mcpServers"]["wfeds"]
+    assert s["args"][0].endswith("agent_eval_cli_tool.py")
+    assert s["args"][1:] == ["--case-id", "A01", "--cases", "cases.jsonl", "--log", str(tmp_path / "log.jsonl")]
+    assert s["env"]["WFEDS_DATA_DIR"] == str(tmp_path)
+
+
+def test_is_finished(tmp_path):
+    p = tmp_path / "stream.jsonl"
+    assert not run.is_finished(p)
+    p.write_text(json.dumps({"type": "system", "subtype": "init"}) + "\n", encoding="utf-8")
+    assert not run.is_finished(p)
+    with open(p, "a", encoding="utf-8") as f:
+        f.write(json.dumps({"type": "result", "subtype": "success", "result": "x"}) + "\n")
+    assert run.is_finished(p)
+    p.write_text(json.dumps({"type": "result", "subtype": "success", "is_error": True}) + "\n",
+                 encoding="utf-8")
+    assert not run.is_finished(p)
+
+
+def _limited(tmp_path, kind, status, resets):
+    p = tmp_path / "stream.jsonl"
+    p.write_text("\n".join(json.dumps(e) for e in [
+        {"type": "rate_limit_event", "rate_limit_info": {"status": "allowed", "rateLimitType": "five_hour",
+                                                         "resetsAt": resets}},
+        {"type": "rate_limit_event", "rate_limit_info": {"status": status, "rateLimitType": kind,
+                                                         "resetsAt": resets}},
+        {"type": "result", "subtype": "success", "is_error": True}]) + "\n", encoding="utf-8")
+    return p
+
+
+def test_limit_wait_only_for_the_five_hour_window(tmp_path):
+    now = 1_000_000
+    assert run.limit_wait(_limited(tmp_path, "five_hour", "rejected", now + 600), now) == 720
+    assert run.limit_wait(_limited(tmp_path, "seven_day", "rejected", now + 600), now) is None
+    assert run.limit_wait(_limited(tmp_path, "five_hour", "allowed", now + 600), now) is None
+    assert run.limit_wait(_limited(tmp_path, "five_hour", "rejected", now + 10 * 3600), now) is None
+    assert run.limit_wait(tmp_path / "missing.jsonl", now) is None

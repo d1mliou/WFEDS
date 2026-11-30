@@ -178,7 +178,9 @@ scoring:
   `scripts/validation/agent_eval_cli_tool.py` (MCP over stdio), which calls the
   agent's real tool code over the frozen output. `scripts/validation/agent_eval_cli.py`
   turns each run's transcript and tool log into a row with the same fields and
-  verdicts as the API route. This is the route of the article's Claude Opus 5.5
+  verdicts as the API route. `scripts/validation/agent_eval_cli_run.py` starts
+  the runs (`claude -p`, one new empty folder per run, no settings, skills or
+  memory) and scores them. This is the route of the article's Claude Opus 5.5
   experiment. No API version exists on this route, so the Claude Code version
   and its settings are recorded with each run.
 
