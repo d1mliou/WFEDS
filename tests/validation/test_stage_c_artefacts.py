@@ -264,7 +264,7 @@ def test_greek_example_text_survived_the_lift(rubric_text):
 # BEFORE it is asserted against the prompt, so this list cannot drift away from
 # the protocol it claims to enforce.
 _MUST_SEE = (
-    "rubric sections 2.5 to 2.8",
+    "sections 2.5 to 2.8",
     "user_text",
     "pins",
     "ensure_ascii=False",
@@ -430,6 +430,12 @@ def test_frozen_artefact_hashes_carries_all_five_fingerprints():
 def test_frozen_artefact_hashes_are_pinned():
     """THE FREEZE. Recorded 2026-09-21, before any structured judging pass.
 
+    Re-frozen at rubric v2.1 (R3 and T3 clarification) with the judge prompt
+    that presents the worked examples as synthetic. These are the hashes in the
+    provenance of the two-judge labels of 2026-09-21; the v2.0 hashes were
+    89a25576d44f (rubric) and a83c6f271dc4 (judge prompt), whose labels are
+    kept as a failed calibration and are not poolable with v2.1.
+
     If this test fails, a frozen judging artefact was edited. That is allowed
     only as a deliberate re-freeze: labels produced under the old hashes are not
     poolable with labels produced under the new ones, so the correct response is
@@ -439,10 +445,10 @@ def test_frozen_artefact_hashes_are_pinned():
     """
     assert frozen_artefact_hashes() == {
         "rubric_sha256": (
-            "89a25576d44f104085c31eed2f95297f98a2fa500c360dbda583dd58863cac1e"
+            "64d45cac92e73e98c6c6e0765cd1d68479329876dcfbf24fc4e7521cd02f90bf"
         ),
         "judge_prompt_sha256": (
-            "a83c6f271dc40a3237a2779557e6bec0143cca1da2390856d7ebab1b8d1de206"
+            "ff9a0960c7f8f224400f801c067f82415782f981638e0ac5404321422af936ed"
         ),
         # Pinned independently in tests/validation/test_stage_c_render_slots.py
         # as well; the two must always agree.
