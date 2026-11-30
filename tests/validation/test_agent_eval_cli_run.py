@@ -60,6 +60,20 @@ def test_is_finished(tmp_path):
     assert not run.is_finished(p)
 
 
+def test_discard_keeps_a_locked_folder_but_empties_it(tmp_path, monkeypatch):
+    d = tmp_path / "run"
+    d.mkdir()
+    (d / "stream.jsonl").write_text("x", encoding="utf-8")
+
+    def locked(_path):
+        raise PermissionError("locked")
+    monkeypatch.setattr(run.shutil, "rmtree", locked)
+    monkeypatch.setattr(run.time, "sleep", lambda s: None)
+    run.discard(d)
+    assert d.exists() and not any(d.iterdir())
+    run.discard(tmp_path / "missing")
+
+
 def _limited(tmp_path, kind, status, resets):
     p = tmp_path / "stream.jsonl"
     p.write_text("\n".join(json.dumps(e) for e in [

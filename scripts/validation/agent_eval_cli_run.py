@@ -135,6 +135,26 @@ def limit_wait(stream_path, now, max_wait=6 * 3600):
     return wait if 0 < wait <= max_wait else None
 
 
+def discard(d, tries=5):
+    """Remove an unfinished attempt's files.
+
+    Windows can refuse to delete a folder for a moment after a child process
+    exits. The files are what matters, so a folder that stays is kept empty."""
+    d = Path(d)
+    if not d.exists():
+        return
+    for i in range(tries):
+        try:
+            shutil.rmtree(d)
+            return
+        except PermissionError:
+            time.sleep(2 * (i + 1))
+    for f in d.iterdir():
+        f.unlink()
+    if any(d.iterdir()):
+        raise RuntimeError(f"could not clear {d}")
+
+
 def run_dir(base, cell, case_id, rep):
     return Path(base) / cell / f"{case_id}_r{rep}"
 
@@ -143,9 +163,8 @@ def run_one(claude_exe, case, cell, rep, base, cases_path, data_dir):
     """One headless run. Returns the parsed transcript."""
     effort, contract = CELLS[cell]
     d = run_dir(base, cell, case["id"], rep)
-    if d.exists():
-        shutil.rmtree(d)                    # an unfinished attempt is discarded, never mixed
-    d.mkdir(parents=True)
+    discard(d)                              # an unfinished attempt is discarded, never mixed
+    d.mkdir(parents=True, exist_ok=True)
     work = Path(tempfile.mkdtemp(prefix="run_"))
     try:
         cfg = d / "mcp_config.json"
