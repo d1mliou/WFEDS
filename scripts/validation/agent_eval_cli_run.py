@@ -138,7 +138,9 @@ def limit_wait(stream_path, now, max_wait=6 * 3600):
     if not events:
         return None
     info = events[-1].get("rate_limit_info") or {}
-    if info.get("status") == "allowed" or info.get("rateLimitType") != "five_hour":
+    # "allowed" and "allowed_warning" both mean the request went through; only a
+    # rejection is a usage limit.
+    if info.get("status") != "rejected" or info.get("rateLimitType") != "five_hour":
         return None
     resets = info.get("resetsAt")
     if not isinstance(resets, (int, float)):

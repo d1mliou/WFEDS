@@ -103,5 +103,6 @@ def test_limit_wait_only_for_the_five_hour_window(tmp_path):
     assert run.limit_wait(_limited(tmp_path, "five_hour", "rejected", now + 600), now) == 720
     assert run.limit_wait(_limited(tmp_path, "seven_day", "rejected", now + 600), now) is None
     assert run.limit_wait(_limited(tmp_path, "five_hour", "allowed", now + 600), now) is None
+    assert run.limit_wait(_limited(tmp_path, "five_hour", "allowed_warning", now + 600), now) is None
     assert run.limit_wait(_limited(tmp_path, "five_hour", "rejected", now + 10 * 3600), now) is None
     assert run.limit_wait(tmp_path / "missing.jsonl", now) is None
