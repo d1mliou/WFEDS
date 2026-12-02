@@ -33,6 +33,30 @@ def test_structured_adds_the_frozen_schema(tmp_path):
     assert json.loads(_flag(argv, "--json-schema")) == FINAL_ANSWER_SCHEMA
 
 
+def test_v1_is_the_agents_prompt_and_v2_the_file(tmp_path):
+    import agent
+    assert run.system_prompt("v1") == agent.SYSTEM_PROMPT
+    v2 = run.system_prompt("v2")
+    assert v2 != agent.SYSTEM_PROMPT and v2.startswith("Είσαι ο WFEDS")
+    assert "\r" not in v2 and not v2.endswith("\n")
+    argv = run.command("claude", _case(), "low", "free", tmp_path / "m.json", "v2")
+    assert _flag(argv, "--system-prompt") == v2
+
+
+def test_v2_keeps_the_tool_rules_and_drops_the_merge_distance():
+    v2 = run.system_prompt("v2")
+    for kept in ("n_fronts_detected", "start_time", "12 km", "6 ώρες", "north_evia_2021",
+                 "INPUT ERROR", "weather_source", "field_meanings", "final_front_class4_pct"):
+        assert kept in v2, kept
+    assert "375" not in v2
+
+
+def test_unknown_prompt_version_is_refused():
+    import pytest
+    with pytest.raises(ValueError):
+        run.system_prompt("v3")
+
+
 def test_clean_env_drops_claude_and_anthropic_variables():
     env = run.clean_env({"PATH": "p", "ANTHROPIC_API_KEY": "k", "ANTHROPIC_BASE_URL": "u",
                          "CLAUDE_EFFORT": "max", "CLAUDECODE": "1", "claude_x": "y", "HOME": "h"})

@@ -4,7 +4,10 @@ The second route of the agent evaluation (see the README section "Agent
 evaluation: two ways to call the model"). Each repetition is one separate
 `claude -p` invocation that is given only what the agent gives the model:
 
-  * `--system-prompt` is `agent.SYSTEM_PROMPT`, replacing Claude Code's own;
+  * `--system-prompt` replaces Claude Code's own. `--prompt v1` (the default) is
+    `agent.SYSTEM_PROMPT`, the prompt every model of the thesis ran with;
+    `--prompt v2` is `system_prompt_v2.txt`, the same instructions rewritten for
+    Claude Opus 5.5. A session folder keeps one prompt version;
   * `--tools ""` switches every built-in tool off, and the only tool is
     `run_fire_scenario`, served by `agent_eval_cli_tool.py` over MCP;
   * the prompt is the user message as `WfedsAgent.chat` builds it;
@@ -64,6 +67,18 @@ TOOL_IN_CLIENT = f"mcp__{SERVER}__{cli.TOOL_NAME}"
 TOOL_SCRIPT = HERE / "agent_eval_cli_tool.py"
 EXPORTS = ae.DATA_DIR / "Exports" / "agent_eval_cli"
 _DROP_PREFIXES = ("CLAUDE", "ANTHROPIC")
+PROMPT_V2_PATH = HERE / "system_prompt_v2.txt"
+PROMPT_VERSIONS = ("v1", "v2")
+
+
+def system_prompt(version="v1"):
+    """The system prompt of one prompt version."""
+    if version == "v1":
+        from agent import SYSTEM_PROMPT
+        return SYSTEM_PROMPT
+    if version == "v2":
+        return PROMPT_V2_PATH.read_text(encoding="utf-8").replace("\r\n", "\n").rstrip("\n")
+    raise ValueError(f"unknown prompt version {version!r}")
 
 
 def clean_env(env=None):
@@ -80,14 +95,13 @@ def mcp_config(case_id, cases_path, log_path, data_dir):
         "env": {"WFEDS_DATA_DIR": str(data_dir), "PYTHONIOENCODING": "utf-8"}}}}
 
 
-def command(claude_exe, case, effort, contract, mcp_config_path):
+def command(claude_exe, case, effort, contract, mcp_config_path, prompt="v1"):
     """The argument list of one headless run."""
-    from agent import SYSTEM_PROMPT
     from final_answer_schema import FINAL_ANSWER_SCHEMA
 
     argv = [claude_exe, "-p", cli.user_message(case),
             "--model", MODEL, "--effort", effort,
-            "--system-prompt", SYSTEM_PROMPT,
+            "--system-prompt", system_prompt(prompt),
             "--tools", "",
             "--mcp-config", str(mcp_config_path), "--strict-mcp-config",
             "--allowedTools", TOOL_IN_CLIENT,
@@ -173,7 +187,7 @@ def run_dir(base, cell, case_id, rep):
     return Path(base) / cell / f"{case_id}_r{rep}"
 
 
-def run_one(claude_exe, case, cell, rep, base, cases_path, data_dir):
+def run_one(claude_exe, case, cell, rep, base, cases_path, data_dir, prompt="v1"):
     """One headless run. Returns the parsed transcript."""
     effort, contract = CELLS[cell]
     d = run_dir(base, cell, case["id"], rep)
@@ -184,7 +198,7 @@ def run_one(claude_exe, case, cell, rep, base, cases_path, data_dir):
         cfg = d / "mcp_config.json"
         cfg.write_text(json.dumps(mcp_config(case["id"], cases_path, d / "tool_calls.jsonl",
                                              data_dir), indent=1), encoding="utf-8")
-        argv = command(claude_exe, case, effort, contract, cfg)
+        argv = command(claude_exe, case, effort, contract, cfg, prompt)
         (d / "command.json").write_text(json.dumps(
             {"argv": argv[1:], "cwd": "<new empty temporary folder>",
              "started_utc": datetime.now(timezone.utc).isoformat(timespec="seconds")},
@@ -201,7 +215,7 @@ def _sha256(path):
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 
 
-def provenance(claude_exe, cases_path, cells, k, case_ids):
+def provenance(claude_exe, cases_path, cells, k, case_ids, prompt="v1"):
     import agent
     from final_answer_schema import FINAL_ANSWER_SCHEMA_SHA256
     version = subprocess.run([claude_exe, "--version"], capture_output=True, text=True,
@@ -224,7 +238,9 @@ def provenance(claude_exe, cases_path, cells, k, case_ids):
         "model": MODEL, "cells": {c: dict(zip(("effort", "output_contract"), CELLS[c])) for c in cells},
         "k": k, "cases_file": str(Path(cases_path).name), "cases_sha256": _sha256(cases_path),
         "case_ids": case_ids, "tool_in_client": TOOL_IN_CLIENT,
-        "system_prompt_sha256": agent.SYSTEM_PROMPT_SHA256,
+        "prompt_version": prompt,
+        "system_prompt_sha256": hashlib.sha256(system_prompt(prompt).encode("utf-8")).hexdigest(),
+        "agent_system_prompt_sha256": agent.SYSTEM_PROMPT_SHA256,
         "tools_schema_sha256": agent.TOOLS_SCHEMA_SHA256,
         "final_answer_schema_sha256": FINAL_ANSWER_SCHEMA_SHA256,
         "code_sha256": {p.name: _sha256(p) for p in (Path(__file__), TOOL_SCRIPT, HERE / "agent_eval_cli.py")},
@@ -269,6 +285,8 @@ def main(argv=None):
     ap.add_argument("--cases-only", default="", help="comma-separated case ids")
     ap.add_argument("--cells", default=",".join(CELLS))
     ap.add_argument("--k", type=int, default=5)
+    ap.add_argument("--prompt", choices=PROMPT_VERSIONS, default="v1",
+                    help="system prompt version; one version per session folder")
     ap.add_argument("--score", action="store_true", help="score the finished runs and stop")
     a = ap.parse_args(argv)
     # The tool server starts in each run's empty temporary folder, so every path
@@ -292,13 +310,20 @@ def main(argv=None):
     prov = base / "provenance.json"
     if not prov.exists():
         prov.write_text(json.dumps(provenance(claude_exe, a.cases, cells, a.k,
-                                              [c["id"] for c in cases]), indent=1), encoding="utf-8")
+                                              [c["id"] for c in cases], a.prompt), indent=1),
+                        encoding="utf-8")
+    else:
+        # A folder written before the option existed ran with v1.
+        kept = json.loads(prov.read_text(encoding="utf-8")).get("prompt_version", "v1")
+        if kept != a.prompt:
+            raise SystemExit(f"{base} holds runs with prompt {kept}, not {a.prompt}; "
+                             f"use another --name")
     todo = [(case, rep, cell) for case in cases for rep in range(1, a.k + 1) for cell in cells
             if not is_finished(run_dir(base, cell, case["id"], rep) / "stream.jsonl")]
     print(f"{len(todo)} runs to do in {base}", flush=True)
     for i, (case, rep, cell) in enumerate(todo, 1):
         while True:
-            parsed = run_one(claude_exe, case, cell, rep, base, a.cases, ae.DATA_DIR)
+            parsed = run_one(claude_exe, case, cell, rep, base, a.cases, ae.DATA_DIR, a.prompt)
             res = parsed["result"] or {}
             stamp = datetime.now().strftime("%H:%M:%S")
             print(f"{stamp} [{i}/{len(todo)}] {cell} {case['id']} r{rep}: "
