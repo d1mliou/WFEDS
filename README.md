@@ -184,6 +184,18 @@ scoring:
   experiment. No API version exists on this route, so the Claude Code version
   and its settings are recorded with each run.
 
+The run script takes `--prompt v1|v2`. `v1` (the default) is the agent's own
+system prompt, the one every thesis model ran with. `v2` is
+`scripts/validation/system_prompt_v2.txt`, the same rules rewritten for Claude
+Opus 5.5. A session folder keeps one prompt version, and the version and the
+prompt's hash are written to its `provenance.json`. For example:
+
+```
+python scripts/validation/agent_eval_cli_run.py --name stagec33v2 --prompt v2 --cases scripts/validation/agent_eval_cases_stagec33.jsonl
+```
+
+Without `--cases` the script runs all 53 cases of `agent_eval_cases.jsonl`.
+
 `tests/validation/test_agent_eval_cli.py` checks that both routes give the model
 the same message and the same tool output, and that the command-line route
 reproduces the stored verdicts of the thesis runs.
