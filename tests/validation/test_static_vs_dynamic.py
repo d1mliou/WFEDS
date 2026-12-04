@@ -204,6 +204,33 @@ def test_failure_causes_keep_first_cause_apart_from_causes_by_end():
     assert sum(s[f"first_{k}"] for k in svd.FIRST_CAUSES) == 3
 
 
+def test_subgroup_indicators_split_kept_access_extra_hours_and_population():
+    ind = _indicators(_toy_hours(), pop={"S1": None, "S2": 40})
+    s = {x["group"]: x for x in ind["subgroup_summary"]}
+    # A is S1: access kept at hour 2 by a changed destination, dynamic side censored
+    assert (s["A"]["plans"], s["A"]["kept_settlement_hours"], s["A"]["kept_settlements"]) == (1, 1, 1)
+    assert (s["A"]["kept_first_hour"], s["A"]["kept_last_hour"], s["A"]["kept_changed_destination"]) == (2, 2, 1)
+    assert (s["A"]["population_known"], s["A"]["population_unknown"]) == (0, 1)
+    assert (s["A"]["kept_population_known"], s["A"]["kept_population_unknown"]) == (0, 1)
+    assert s["A"]["both_failure_hours_observed"] == 0 and s["A"]["dynamic_right_censored"] == 1
+    # B is S2: no access kept, both failures in the same hour
+    assert s["B"]["kept_settlement_hours"] == 0 and s["B"]["kept_first_hour"] is None
+    assert s["B"]["extra_hours"] == "0" and s["B"]["gaining_hours"] == 0
+    assert (s["all"]["plans"], s["all"]["population_known"], s["all"]["population_unknown"]) == (2, 40, 1)
+    h2 = next(r for r in ind["preserved_by_hour_subgroup"] if r["hour"] == 2)
+    assert (h2["A_kept"], h2["B_kept"], h2["all_kept"]) == (1, 0, 1)
+
+
+def test_never_routed_table_shows_impacted_inside_the_group():
+    hours = _toy_hours()
+    _, never = svd.static_plans(hours)
+    (r,) = svd.never_routed_table(hours, never, {"S3": 12})
+    assert (r["settlement_id"], r["population"], r["first_at_risk_hour"]) == ("S3", 12, 1)
+    assert r["states"] == "cut_off impacted" and r["first_impacted_hour"] == 2
+    (r,) = svd.never_routed_table(hours, never, {})
+    assert r["population"] is None                     # missing, never zero
+
+
 def test_state_differences_full_and_clearance_independent():
     stored = {"S1": ("ok", "A", 2.0), "S2": ("cut_off", None, None), "S3": ("impacted", None, None)}
     other = {"S1": ("ok", "B", 5.0), "S2": ("ok", "A", 3.0), "S3": ("impacted", None, None)}

@@ -53,7 +53,9 @@ Outputs (git-ignored, under DATA_DIR):
         indicators_*.csv, preserved_*.csv,
         temporal_by_settlement.csv,
         by_hours_since_baseline.csv,
-        failure_causes*.csv                      step 4
+        failure_causes*.csv, subgroup_summary.csv,
+        preserved_by_hour_subgroup.csv,
+        never_routed.csv                         step 4
         static_vs_dynamic_failures.png,
         double_run.json                          step 5
         provenance*.json                         inputs, parameters, code, libraries
@@ -388,6 +390,8 @@ def indicators(rows, plans, population=None, block=3):
       since_baseline   e) failure counts by hours since the settlement's own
                           baseline hour (optional in the protocol)
       causes, causes_summary  failure causes per plan, see failure_causes()
+      subgroup_summary, preserved_by_hour_subgroup  b) and c) for A, B and all,
+                          see subgroup_indicators()
 
     `population` maps settlement_id -> known population or None. Missing
     values are counted as unknown, never as zero."""
@@ -465,9 +469,79 @@ def indicators(rows, plans, population=None, block=3):
                           dynamic_cut_off=sum(r["dynamic_status"] == "cut_off" for r in sub)))
 
     causes = failure_causes(rows, plans)
+    groups = subgroup_indicators(hours, plans, preserved, temporal, population)
     return dict(by_hour=by_hour, by_block=by_block, preserved=preserved,
                 by_hour_preserved=by_hour_preserved, temporal=temporal, since_baseline=since,
-                causes=causes["by_plan"], causes_summary=causes["summary"])
+                causes=causes["by_plan"], causes_summary=causes["summary"],
+                subgroup_summary=groups["summary"], preserved_by_hour_subgroup=groups["by_hour"])
+
+
+def _population_of(ids, population):
+    known = [population.get(s) for s in ids if population.get(s) is not None]
+    return sum(known), len(ids) - len(known)
+
+
+def subgroup_indicators(hours, plans, preserved, temporal, population):
+    """Indicators b) and c) for subgroups A, B and all (supervisor, 2026-12-03;
+    indicator a) is already split in by_hour).
+
+    summary   one row per group: plans and their known population (unknown
+              values counted apart, never as zero); b) settlement-hours and
+              settlements with access kept by rerouting, the most in one hour,
+              first and last such hour, kinds of change, delta L range and the
+              known population of the settlements concerned; c) the extra hours
+              where both failure hours are observed, and the censored cases
+    by_hour   b) per hour, settlements with access kept in A and in B"""
+    sel = {"A": lambda s: plans[s]["subgroup"] == "A", "B": lambda s: plans[s]["subgroup"] == "B",
+           "all": lambda s: True}
+    summary = []
+    for g, keep in sel.items():
+        ids = [s for s in sorted(plans) if keep(s)]
+        pres = [p for p in preserved if keep(p["settlement_id"])]
+        kept_ids = sorted({p["settlement_id"] for p in pres})
+        per_hour = [sum(p["hour"] == t for p in pres) for t in hours]
+        kept_hours = [t for t, n in zip(hours, per_hour) if n]
+        temp = [x for x in temporal if keep(x["settlement_id"])]
+        extra = sorted(x["extra_hours"] for x in temp if x["extra_hours"] is not None)
+        pop_known, pop_unknown = _population_of(ids, population)
+        kept_known, kept_unknown = _population_of(kept_ids, population)
+        summary.append(dict(
+            group=g, plans=len(ids), population_known=pop_known, population_unknown=pop_unknown,
+            kept_settlement_hours=len(pres), kept_settlements=len(kept_ids),
+            kept_max_per_hour=max(per_hour, default=0),
+            kept_first_hour=min(kept_hours, default=None), kept_last_hour=max(kept_hours, default=None),
+            kept_same_destination_new_route=sum(p["kind"] == "same_destination_new_route" for p in pres),
+            kept_changed_destination=sum(p["kind"] == "changed_destination" for p in pres),
+            kept_delta_km_min=min((p["delta_length_km"] for p in pres), default=None),
+            kept_delta_km_max=max((p["delta_length_km"] for p in pres), default=None),
+            kept_population_known=kept_known, kept_population_unknown=kept_unknown,
+            both_failure_hours_observed=len(extra),
+            gaining_hours=sum(e > 0 for e in extra),
+            extra_hours=" ".join(map(str, extra)),
+            static_no_observed_failure=sum(x["static_no_observed_failure"] for x in temp),
+            dynamic_right_censored=sum(x["dynamic_right_censored"] for x in temp),
+        ))
+    by_hour = [dict(hour=t, **{f"{g}_kept": sum(p["hour"] == t and sel[g](p["settlement_id"])
+                                                 for p in preserved) for g in sel})
+               for t in hours]
+    return dict(summary=summary, by_hour=by_hour)
+
+
+def never_routed_table(hours, never, population):
+    """The settlements at risk that never get a route (supervisor, 2026-12-03):
+    known population (None when missing), first at-risk hour, the dynamic
+    states seen, and the first hour impacted, so that an impacted settlement
+    is shown inside this group and not as a separate category."""
+    out = []
+    for sid in never:
+        seq = [(h["period"], h["status"][sid]) for h in hours if sid in h["status"]]
+        out.append(dict(
+            settlement_id=sid, population=population.get(sid),
+            first_at_risk_hour=seq[0][0] if seq else None,
+            states=" ".join(sorted({st for _, st in seq})),
+            first_impacted_hour=next((t for t, st in seq if st == "impacted"), None),
+        ))
+    return out
 
 
 # --- Data-backed reconstruction ----------------------------------------------
@@ -767,13 +841,18 @@ def run_indicators(folder):
     cons = folder / "consistency.json"
     if not cons.exists() or not json.loads(cons.read_text(encoding="utf-8"))["all_ok"]:
         raise SystemExit("step 3 has not passed for this folder; step 4 refused")
-    plans, _ = static_plans(hours)
+    plans, never = static_plans(hours)
     rows = static_status(hours, plans)
-    ind = indicators(rows, plans, _population())
+    population = _population()
+    ind = indicators(rows, plans, population)
+    ind["never_routed"] = never_routed_table(hours, never, population)
     files = dict(by_hour="indicators_by_hour.csv", by_block="indicators_by_3h.csv",
                  preserved="preserved_access.csv", by_hour_preserved="preserved_by_hour.csv",
                  temporal="temporal_by_settlement.csv", since_baseline="by_hours_since_baseline.csv",
-                 causes="failure_causes.csv", causes_summary="failure_causes_summary.csv")
+                 causes="failure_causes.csv", causes_summary="failure_causes_summary.csv",
+                 subgroup_summary="subgroup_summary.csv",
+                 preserved_by_hour_subgroup="preserved_by_hour_subgroup.csv",
+                 never_routed="never_routed.csv")
     for key, name in files.items():
         if ind[key]:
             write_csv(folder / name, ind[key], list(ind[key][0]))
@@ -805,6 +884,16 @@ def run_indicators(folder):
     for s in ind["causes_summary"]:
         print(f"  {s['group']:>3} ({s['plans']}): " + " / ".join(str(s[f'by_end_{c}']) for c in CAUSE_GROUPS)
               + "; " + " / ".join(str(s[f'first_{c}']) for c in FIRST_CAUSES))
+    print("by subgroup: plans (population known, unknown) | kept: settlement-hours, settlements, "
+          "max per hour, hours | extra hours")
+    for s in ind["subgroup_summary"]:
+        print(f"  {s['group']:>3}: {s['plans']} ({s['population_known']}, {s['population_unknown']}) | "
+              f"{s['kept_settlement_hours']}, {s['kept_settlements']}, {s['kept_max_per_hour']}, "
+              f"{s['kept_first_hour']}..{s['kept_last_hour']} | {s['extra_hours']}")
+    nr = ind["never_routed"]
+    known = [r["population"] for r in nr if r["population"] is not None]
+    print(f"never routed: {len(nr)}, population known {sum(known)}, unknown {len(nr) - len(known)}, "
+          f"impacted at some hour: {sum(r['first_impacted_hour'] is not None for r in nr)}")
     print(f"written to {folder.relative_to(DATA_DIR)}")
     return 0
 
@@ -869,7 +958,8 @@ def run_all(run_name, clearance_m, base=None):
 RESULT_FILES = ("reconstruction.json", "agreement.json", "static_plans.csv", "settlement_hours.csv",
                 "static_summary_by_hour.csv", "indicators_by_hour.csv", "indicators_by_3h.csv",
                 "preserved_access.csv", "preserved_by_hour.csv", "temporal_by_settlement.csv",
-                "by_hours_since_baseline.csv", "failure_causes.csv", "failure_causes_summary.csv")
+                "by_hours_since_baseline.csv", "failure_causes.csv", "failure_causes_summary.csv",
+                "subgroup_summary.csv", "preserved_by_hour_subgroup.csv", "never_routed.csv")
 
 
 def compare_runs(a, b):
