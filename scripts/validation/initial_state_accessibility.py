@@ -23,7 +23,9 @@ Outputs (git-ignored, under DATA_DIR):
                                 and the A minus reference differences
         hourly.csv              per run and hour: at risk, routed,
                                 cut_off, impacted, known population
-        runs_summary.csv        compact table of all runs
+        runs_summary.csv        compact table of all runs, with the
+                                routed -> cut_off transitions kept apart
+                                from the settlements never routed
         accessibility_by_hour.png
         checks.json, provenance.json, double_run.json
 
@@ -85,6 +87,29 @@ def hourly_counts(records, hours):
                         impacted=sum(r["status"] == "impacted" for r in rows),
                         population_known=sum(known), population_unknown=len(rows) - len(known)))
     return out
+
+
+def route_losses(records):
+    """How settlements end up without a route (supervisor, 2026-12-03), so that
+    a loss of access is not confused with a settlement that never had a route.
+    Over consecutive stored hours of each settlement:
+      never_routed                  ever at risk, never routed
+      transitions_routed_to_cut_off routed in one hour, cut_off in the next
+      settlements_losing_route      settlements with such a transition
+      routed_to_impacted            routed in one hour, impacted in the next
+      cut_off_to_routed             recoveries, recorded and expected to be 0"""
+    seq = {}
+    for r in sorted(records, key=lambda r: (r["settlement_id"], r["period"])):
+        seq.setdefault(r["settlement_id"], []).append(r["status"])
+    pairs = [(sid, a, b) for sid, st in seq.items() for a, b in zip(st, st[1:])]
+    to_cut = [sid for sid, a, b in pairs if a == "ok" and b == "cut_off"]
+    return dict(
+        never_routed=sum("ok" not in st for st in seq.values()),
+        transitions_routed_to_cut_off=len(to_cut),
+        settlements_losing_route=len(set(to_cut)),
+        routed_to_impacted=sum(a == "ok" and b == "impacted" for _, a, b in pairs),
+        cut_off_to_routed=sum(a == "cut_off" and b == "ok" for _, a, b in pairs),
+    )
 
 
 def _diff(a, b):
@@ -179,6 +204,7 @@ def analyse(folder):
             ever_at_risk=len(tl),
             ever_cut_off=sum(s["first_cut_off"] is not None for s in tl.values()),
             ever_impacted=sum(s["first_impacted"] is not None for s in tl.values()),
+            **route_losses(d["records"]),
             h24_at_risk=last["at_risk"], h24_routed=last["routed"], h24_cut_off=last["cut_off"],
             h24_impacted=last["impacted"],
             population_ever_at_risk_known=sum(s["population"] for s in tl.values() if s["population"] is not None),

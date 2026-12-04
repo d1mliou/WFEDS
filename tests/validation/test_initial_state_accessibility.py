@@ -23,6 +23,25 @@ def test_hourly_counts_and_unknown_population():
     assert c[1]["impacted"] == 1 and c[2]["at_risk"] == 0
 
 
+def test_route_losses_keep_transitions_apart_from_never_routed():
+    recs = [
+        _rec("S1", 0, "ok"), _rec("S1", 1, "ok"), _rec("S1", 2, "cut_off"), _rec("S1", 3, "cut_off"),
+        _rec("S2", 0, "cut_off"), _rec("S2", 1, "cut_off"), _rec("S2", 2, "impacted"),
+        _rec("S3", 1, "ok"), _rec("S3", 2, "impacted"),
+        _rec("S4", 2, "ok"), _rec("S4", 3, "ok"),
+    ]
+    assert isa.route_losses(recs) == dict(never_routed=1, transitions_routed_to_cut_off=1,
+                                          settlements_losing_route=1, routed_to_impacted=1,
+                                          cut_off_to_routed=0)
+
+
+def test_route_losses_record_a_recovery():
+    recs = [_rec("S1", 0, "ok"), _rec("S1", 1, "cut_off"), _rec("S1", 2, "ok"), _rec("S1", 3, "cut_off")]
+    r = isa.route_losses(recs)
+    assert r["transitions_routed_to_cut_off"] == 2 and r["settlements_losing_route"] == 1
+    assert r["cut_off_to_routed"] == 1 and r["never_routed"] == 0
+
+
 def test_compare_settlements_groups_and_sign_of_differences():
     ref = isa.settlement_timeline([_rec("S1", 0, "ok"), _rec("S1", 4, "cut_off"),
                                    _rec("S2", 1, "ok")])
