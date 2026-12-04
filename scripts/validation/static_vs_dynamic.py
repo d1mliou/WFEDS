@@ -13,7 +13,8 @@ Steps (each refuses to run if the previous one did not pass):
   1 reconstruct  re-solve every hour and agree with the stored run
   2 static       static plans (subgroups A, B, never routed) and failures
   3 checks       the protocol's consistency checks
-  4 indicators   failure counts, access kept by rerouting, extra hours
+  4 indicators   failure counts, access kept by rerouting, extra hours,
+                 failure causes per plan
   5 double       steps 1 to 4 and the figure twice, results compared byte
                  for byte (the default)
 
@@ -51,7 +52,8 @@ Outputs (git-ignored, under DATA_DIR):
         consistency.json                         step 3
         indicators_*.csv, preserved_*.csv,
         temporal_by_settlement.csv,
-        by_hours_since_baseline.csv              step 4
+        by_hours_since_baseline.csv,
+        failure_causes*.csv                      step 4
         static_vs_dynamic_failures.png,
         double_run.json                          step 5
         provenance*.json                         inputs, parameters, code, libraries
@@ -305,6 +307,69 @@ def _share(n, d):
     return round(n / d, 3) if d else None
 
 
+CAUSE_GROUPS = ("road_only", "destination_only", "both", "none")
+FIRST_CAUSES = ("road", "destination", "both_same_hour", "none")
+
+
+def failure_causes(rows, plans):
+    """Why each static plan failed by the last hour (supervisor, 2026-12-03).
+
+    Every row of a plan counts, from its baseline hour to the last hour,
+    whatever the settlement's dynamic state, because the question is about
+    the frozen plan itself. Per plan:
+
+      cause_by_end    which mechanisms have failed the plan by the last hour:
+                      road_only, destination_only, both or none
+      first_cause     the cause at the first failed hour: road, destination,
+                      or both_same_hour when both hold in that hour
+      first_destination_reason  at the first destination failure, whether the
+                      destination had left the candidate pool (not_candidate)
+                      or was still a candidate within the clearance
+                      (within_clearance)
+
+    The summary counts both classifications for A, B and all plans, so the
+    initial cause stays apart from everything that has contributed by the end.
+    Returns dict(by_plan=[...], summary=[...])."""
+    by_plan = []
+    for sid in sorted(plans):
+        seq = sorted((r for r in rows if r["settlement_id"] == sid), key=lambda r: r["hour"])
+        first_fail = next((r for r in seq if r["static_failed"]), None)
+        first_edge = next((r["hour"] for r in seq if r["fail_edge"]), None)
+        first_dest = next((r for r in seq if r["fail_destination"]), None)
+        edge, dest = first_edge is not None, first_dest is not None
+        if first_fail is None:
+            first_cause = "none"
+        elif first_fail["fail_edge"] and first_fail["fail_destination"]:
+            first_cause = "both_same_hour"
+        else:
+            first_cause = "road" if first_fail["fail_edge"] else "destination"
+        reason = None
+        if dest:
+            reason = "not_candidate" if first_dest["dest_not_candidate"] else "within_clearance"
+        by_plan.append(dict(
+            settlement_id=sid, subgroup=plans[sid]["subgroup"],
+            baseline_hour=plans[sid]["baseline_hour"],
+            cause_by_end="both" if edge and dest else "road_only" if edge
+            else "destination_only" if dest else "none",
+            first_failure_hour=first_fail["hour"] if first_fail else None,
+            first_cause=first_cause,
+            first_road_hour=first_edge,
+            first_destination_hour=first_dest["hour"] if dest else None,
+            first_destination_reason=reason,
+            comparable_at_end=seq[-1]["comparable"] if seq else None,
+        ))
+
+    summary = []
+    for g, sel in (("A", lambda p: p["subgroup"] == "A"), ("B", lambda p: p["subgroup"] == "B"),
+                   ("all", lambda p: True)):
+        sub = [p for p in by_plan if sel(p)]
+        rec = {"group": g, "plans": len(sub)}
+        rec.update({f"by_end_{c}": sum(p["cause_by_end"] == c for p in sub) for c in CAUSE_GROUPS})
+        rec.update({f"first_{c}": sum(p["first_cause"] == c for p in sub) for c in FIRST_CAUSES})
+        summary.append(rec)
+    return dict(by_plan=by_plan, summary=summary)
+
+
 def indicators(rows, plans, population=None, block=3):
     """The protocol's indicators (supervisor, 2026-11-23, section 4).
 
@@ -322,6 +387,7 @@ def indicators(rows, plans, population=None, block=3):
                           dynamic cut_off hour, the difference, and censoring
       since_baseline   e) failure counts by hours since the settlement's own
                           baseline hour (optional in the protocol)
+      causes, causes_summary  failure causes per plan, see failure_causes()
 
     `population` maps settlement_id -> known population or None. Missing
     values are counted as unknown, never as zero."""
@@ -398,8 +464,10 @@ def indicators(rows, plans, population=None, block=3):
                           static_failed=sum(r["static_failed"] for r in sub),
                           dynamic_cut_off=sum(r["dynamic_status"] == "cut_off" for r in sub)))
 
+    causes = failure_causes(rows, plans)
     return dict(by_hour=by_hour, by_block=by_block, preserved=preserved,
-                by_hour_preserved=by_hour_preserved, temporal=temporal, since_baseline=since)
+                by_hour_preserved=by_hour_preserved, temporal=temporal, since_baseline=since,
+                causes=causes["by_plan"], causes_summary=causes["summary"])
 
 
 # --- Data-backed reconstruction ----------------------------------------------
@@ -704,7 +772,8 @@ def run_indicators(folder):
     ind = indicators(rows, plans, _population())
     files = dict(by_hour="indicators_by_hour.csv", by_block="indicators_by_3h.csv",
                  preserved="preserved_access.csv", by_hour_preserved="preserved_by_hour.csv",
-                 temporal="temporal_by_settlement.csv", since_baseline="by_hours_since_baseline.csv")
+                 temporal="temporal_by_settlement.csv", since_baseline="by_hours_since_baseline.csv",
+                 causes="failure_causes.csv", causes_summary="failure_causes_summary.csv")
     for key, name in files.items():
         if ind[key]:
             write_csv(folder / name, ind[key], list(ind[key][0]))
@@ -731,6 +800,11 @@ def run_indicators(folder):
     print(f"c) settlements {len(t)}: both failure hours observed {len(extra)}, extra hours {sorted(extra)}; "
           f"dynamic right-censored {sum(x['dynamic_right_censored'] for x in t)}, "
           f"static no observed failure {sum(x['static_no_observed_failure'] for x in t)}")
+    print("failure causes (by the last hour: road only / destination only / both / none; "
+          "first cause: road / destination / both same hour / none)")
+    for s in ind["causes_summary"]:
+        print(f"  {s['group']:>3} ({s['plans']}): " + " / ".join(str(s[f'by_end_{c}']) for c in CAUSE_GROUPS)
+              + "; " + " / ".join(str(s[f'first_{c}']) for c in FIRST_CAUSES))
     print(f"written to {folder.relative_to(DATA_DIR)}")
     return 0
 
@@ -795,7 +869,7 @@ def run_all(run_name, clearance_m, base=None):
 RESULT_FILES = ("reconstruction.json", "agreement.json", "static_plans.csv", "settlement_hours.csv",
                 "static_summary_by_hour.csv", "indicators_by_hour.csv", "indicators_by_3h.csv",
                 "preserved_access.csv", "preserved_by_hour.csv", "temporal_by_settlement.csv",
-                "by_hours_since_baseline.csv")
+                "by_hours_since_baseline.csv", "failure_causes.csv", "failure_causes_summary.csv")
 
 
 def compare_runs(a, b):

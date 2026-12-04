@@ -159,6 +159,51 @@ def test_temporal_indicator_and_censoring():
     assert t["S2"]["extra_hours"] == 0
 
 
+def test_failure_causes_on_the_toy_run():
+    ind = _indicators(_toy_hours())
+    c = {x["settlement_id"]: x for x in ind["causes"]}
+    # S1: edge cut and destination left the pool in the same hour
+    assert c["S1"]["cause_by_end"] == "both" and c["S1"]["first_cause"] == "both_same_hour"
+    assert c["S1"]["first_failure_hour"] == 2 and c["S1"]["first_destination_reason"] == "not_candidate"
+    # S2: destination within the clearance only
+    assert c["S2"]["cause_by_end"] == "destination_only" and c["S2"]["first_cause"] == "destination"
+    assert c["S2"]["first_road_hour"] is None and c["S2"]["first_destination_reason"] == "within_clearance"
+    summary = {s["group"]: s for s in ind["causes_summary"]}
+    assert summary["all"]["plans"] == 2 and summary["all"]["by_end_both"] == 1
+    assert summary["A"]["first_both_same_hour"] == 1 and summary["B"]["first_destination"] == 1
+
+
+def _cause_row(sid, hour, edge=False, dest=False, not_cand=False, comparable=True):
+    return dict(settlement_id=sid, hour=hour, static_failed=edge or dest, fail_edge=edge,
+                fail_destination=dest, dest_not_candidate=dest and not_cand, comparable=comparable)
+
+
+def test_failure_causes_keep_first_cause_apart_from_causes_by_end():
+    plans = {"R": dict(subgroup="A", baseline_hour=0), "D": dict(subgroup="B", baseline_hour=1),
+             "N": dict(subgroup="B", baseline_hour=2)}
+    rows = [
+        # R: road at hour 1, destination joins at hour 3
+        _cause_row("R", 0), _cause_row("R", 1, edge=True), _cause_row("R", 2, edge=True),
+        _cause_row("R", 3, edge=True, dest=True, not_cand=True),
+        # D: destination first (within clearance), then not a candidate, then road
+        _cause_row("D", 1), _cause_row("D", 2, dest=True), _cause_row("D", 3, edge=True, dest=True, not_cand=True),
+        # N: never fails; not comparable at the last hour
+        _cause_row("N", 2), _cause_row("N", 3, comparable=False),
+    ]
+    res = svd.failure_causes(rows, plans)
+    c = {x["settlement_id"]: x for x in res["by_plan"]}
+    assert (c["R"]["cause_by_end"], c["R"]["first_cause"], c["R"]["first_failure_hour"]) == ("both", "road", 1)
+    assert (c["R"]["first_road_hour"], c["R"]["first_destination_hour"]) == (1, 3)
+    assert (c["D"]["cause_by_end"], c["D"]["first_cause"]) == ("both", "destination")
+    assert c["D"]["first_destination_reason"] == "within_clearance"
+    assert c["N"]["cause_by_end"] == "none" and c["N"]["first_cause"] == "none"
+    assert c["N"]["first_failure_hour"] is None and c["N"]["comparable_at_end"] is False
+    s = {x["group"]: x for x in res["summary"]}["all"]
+    assert (s["by_end_both"], s["by_end_none"], s["first_road"], s["first_destination"]) == (2, 1, 1, 1)
+    assert sum(s[f"by_end_{k}"] for k in svd.CAUSE_GROUPS) == s["plans"] == 3
+    assert sum(s[f"first_{k}"] for k in svd.FIRST_CAUSES) == 3
+
+
 def test_state_differences_full_and_clearance_independent():
     stored = {"S1": ("ok", "A", 2.0), "S2": ("cut_off", None, None), "S3": ("impacted", None, None)}
     other = {"S1": ("ok", "B", 5.0), "S2": ("ok", "A", 3.0), "S3": ("impacted", None, None)}
