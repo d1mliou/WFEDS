@@ -25,7 +25,8 @@ CASES = REPO / "scripts" / "validation" / "agent_eval_cases.jsonl"
 # folder, and skip without it.
 REAL_DATA = REPO / "data"
 REAL_GOLDEN = REAL_DATA / ae.GOLDEN_RESULT.relative_to(ae.DATA_DIR)
-STORED = REAL_DATA / "Exports" / "axis3_v3_full_20260923"
+# The thesis runs were archived into Exports/ΠΑΛΙΑ on 2026-12-03.
+STORED = REAL_DATA / "Exports" / "ΠΑΛΙΑ" / "axis3_v3_full_20260923"
 needs_golden = pytest.mark.skipif(not REAL_GOLDEN.exists(), reason="golden run not on disk")
 
 
