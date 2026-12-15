@@ -1,4 +1,4 @@
-"""Read-only sensitivity checks for the supervisor's fire-evaluation comments.
+"""Read-only sensitivity checks for the review comments on the fire evaluation.
 
 This script reads saved model output. It does not rerun Cell2Fire or overwrite
 the canonical validation outputs.

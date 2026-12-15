@@ -2,7 +2,7 @@
 
 Question: how much does the hourly rerouting of WFEDS add over a route plan that
 is fixed at each settlement's first routed hour and never updated? The protocol
-is the supervisor's of 2026-11-23; the method and the agreed implementation
+is that of the review of 2026-11-23; the method and the agreed implementation
 decisions are in the vault note "Methods/Static vs dynamic routing comparison".
 
 No new fire simulation. Every hour of the stored run is re-solved from its
@@ -236,7 +236,7 @@ def static_status(hours, plans):
 
 
 def consistency_checks(hours, plans, rows):
-    """The protocol's consistency checks (supervisor, 2026-11-23, section 5).
+    """The protocol's consistency checks (review, 2026-11-23, section 5).
 
     initial_agreement   at its baseline hour a frozen plan passes its own
                         failure test: no removed edge, destination eligible.
@@ -314,7 +314,7 @@ FIRST_CAUSES = ("road", "destination", "both_same_hour", "none")
 
 
 def failure_causes(rows, plans):
-    """Why each static plan failed by the last hour (supervisor, 2026-12-03).
+    """Why each static plan failed by the last hour (review, 2026-12-03).
 
     Every row of a plan counts, from its baseline hour to the last hour,
     whatever the settlement's dynamic state, because the question is about
@@ -373,7 +373,7 @@ def failure_causes(rows, plans):
 
 
 def indicators(rows, plans, population=None, block=3):
-    """The protocol's indicators (supervisor, 2026-11-23, section 4).
+    """The protocol's indicators (review, 2026-11-23, section 4).
 
     Returns a dict of tables (lists of dicts):
       by_hour          a) static failures against dynamic cut_off on the
@@ -482,7 +482,7 @@ def _population_of(ids, population):
 
 
 def subgroup_indicators(hours, plans, preserved, temporal, population):
-    """Indicators b) and c) for subgroups A, B and all (supervisor, 2026-12-03;
+    """Indicators b) and c) for subgroups A, B and all (review, 2026-12-03;
     indicator a) is already split in by_hour).
 
     summary   one row per group: plans and their known population (unknown
@@ -528,7 +528,7 @@ def subgroup_indicators(hours, plans, preserved, temporal, population):
 
 
 def never_routed_table(hours, never, population):
-    """The settlements at risk that never get a route (supervisor, 2026-12-03):
+    """The settlements at risk that never get a route (review, 2026-12-03):
     known population (None when missing), first at-risk hour, the dynamic
     states seen, and the first hour impacted, so that an impacted settlement
     is shown inside this group and not as a separate category."""

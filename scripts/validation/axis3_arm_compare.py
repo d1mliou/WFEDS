@@ -1275,7 +1275,7 @@ def provenance_block(per_file, sources, surface_column, v5_sources, rehearsal,
         lines += ["> **REHEARSAL. Not a result.** Every number below was produced "
                   "by a dry end-to-end rehearsal of the scoring chain on stored or "
                   "synthetic data. No figure on this page may be quoted, cited or "
-                  "carried into the thesis.", ""]
+                  "carried into the study.", ""]
     lines.append("| records file | sha256 | rows | columns |")
     lines.append("|---|---|---:|---:|")
     for item in per_file:

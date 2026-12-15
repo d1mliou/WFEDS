@@ -185,8 +185,8 @@ scoring:
   turns each run's transcript and tool log into a row with the same fields and
   verdicts as the API route. `scripts/validation/agent_eval_cli_run.py` starts
   the runs (`claude -p`, one new empty folder per run, no settings, skills or
-  memory) and scores them. This is the route of the article's Claude Opus 5.5
-  experiment. No API version exists on this route, so the Claude Code version
+  memory) and scores them. This is the route of the Claude Opus 5.5
+  runs, which are not reported in the article. No API version exists on this route, so the Claude Code version
   and its settings are recorded with each run.
 
 The run script takes `--prompt v1|v2`. `v1` (the default) is the agent's own
@@ -214,7 +214,7 @@ are examined, each with its own scripts in `scripts/validation/`:
   variants that change the initialization, the wind input or the internal time
   step, against VIIRS active-fire detections and in terms of the resulting
   accessibility states (`validate_overlay.py`, `perimeter_convergence.py`,
-  `supervisor_fire_sensitivity.py`). This is a sensitivity analysis of the
+  `fire_settings_sensitivity.py`). This is a sensitivity analysis of the
   settings, not a claim about which one reproduces the 2021 fire best.
 * **Hourly rerouting against a static plan.** Each settlement's first route and
   destination are kept fixed as a static baseline, and the hour in which that

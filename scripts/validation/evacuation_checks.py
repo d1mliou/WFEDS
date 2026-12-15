@@ -48,7 +48,7 @@ Separately, and labelled as a DIFFERENT KIND of evidence:
                            to produce it. Slow (~5-10 min) - opt in with
                            --reproduce.
 
-And the three scenario-delta METRICS from supervisor feedback, which are
+And the three scenario-delta METRICS from review feedback, which are
 descriptive outputs, not pass/fail checks:
 
   B5 edges removed per hour
@@ -399,7 +399,7 @@ def write_report(run_dir, meta, checks, length_df, edges_series, route_delta,
         "the path fragmented.",
         md_table(checks["c5"]),
         "",
-        "## Scenario-delta metrics (named by the supervisor, 2026-08-04 email)",
+        "## Scenario-delta metrics (requested in review, 2026-08-04)",
         "",
         "These are **descriptive metrics, not pass/fail checks**.",
         "",
@@ -424,7 +424,7 @@ def write_report(run_dir, meta, checks, length_df, edges_series, route_delta,
         "",
         f"**B7 - settlements losing access** ({len(losing_access)} routed -> "
         "cut_off/impacted transitions across the run) - the coupling result the "
-        "supervisor asked to present.",
+        "review asked to present.",
         md_table(losing_access),
         "",
         "## Reproducibility (different kind of evidence)",
