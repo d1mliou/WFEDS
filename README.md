@@ -107,6 +107,15 @@ The narration/advisory layer calls an LLM. For the evaluated configuration, use 
    ```
    This file is excluded from Git. Other provider presets are defined in
    `scripts/agent/llm_config.py`.
+3. Optional, only for the English mode of the page: to have requests and
+   replies translated, create an API key for the Google Cloud Translation API
+   in your own Google Cloud project and add
+   ```
+   GOOGLE_TRANSLATE_API_KEY=your_key_here
+   ```
+   Without this line everything else works; in English mode the buttons, the
+   legend and the result cards are in English and the agent's reply stays in
+   Greek.
 
 ### Step 5 - Build the container image (once)
 
