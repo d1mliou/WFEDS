@@ -7,6 +7,8 @@ hourly road-network analysis and an LLM agent that turns a natural-language
 request into one reproducible run. This repository holds its source code, build
 instructions and tests.
 
+![The WFEDS web interface: map with the simulated fire, routes and eligible destinations, and the chat panel](docs/wfeds_interface.jpg)
+
 ---
 
 ## 1. What the application is
@@ -17,8 +19,9 @@ emergency-management analyst (not the evacuee). Study area: North Evia, Greece
 
 **What the user does:** opens the web app, marks where fire has been observed on
 the map (dropped pins and/or a drawn polygon of the observed front), and asks a
-question in plain Greek - e.g. *"τι θα κάψει σε 6 ώρες;"* or *"τρέξε 12 ώρες με
-παράθυρο 20 km για αύριο το μεσημέρι"*. The page has a Greek/English switch: the
+question in plain language - e.g. *"τι θα κάψει σε 6 ώρες;"* ("what will burn in
+6 hours?") or *"τρέξε 12 ώρες με παράθυρο 20 km για αύριο το μεσημέρι"* ("run 12
+hours with a 20 km window for tomorrow at noon"). The page has a Greek/English switch: the
 buttons, the legend and the fixed result cards are pre-translated in the page.
 The agent itself works and answers in Greek, the language in which it was
 evaluated. In English mode a request typed in English is translated into Greek
@@ -143,7 +146,7 @@ Then open **http://localhost:8000** in any browser.
 ### Step 7 - Use it
 
 Drop a pin (or draw a polygon) on the map where fire was observed, type a request
-in Greek (e.g. «τι θα κάψει σε 6 ώρες;») and send. A simulation takes ~1-3 minutes;
+(e.g. «τι θα κάψει σε 6 ώρες;», "what will burn in 6 hours?") and send. A simulation takes ~1-3 minutes;
 the reply arrives in the chat panel and the result plays back on the map. Weather
 is fetched live per scenario, so the container needs internet while running.
 
