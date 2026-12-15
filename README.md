@@ -21,7 +21,10 @@ question in plain Greek - e.g. *"τι θα κάψει σε 6 ώρες;"* or *"τ
 παράθυρο 20 km για αύριο το μεσημέρι"*. The page has a Greek/English switch: the
 buttons, the legend and the fixed result cards are pre-translated in the page.
 The agent itself works and answers in Greek, the language in which it was
-evaluated.
+evaluated. In English mode a request typed in English is translated into Greek
+before it reaches the agent, and the reply is translated into English for
+display only (`docker/translate.py`, a separate step that leaves the agent
+unchanged).
 
 **What the system does:** a fully deterministic geospatial pipeline simulates the
 fire hour by hour (Cell2Fire, free-burning = the worst credible case), removes the
