@@ -1,6 +1,6 @@
 """Stage C judging through Claude Code in headless mode.
 
-The thesis judged Stage C with the frozen prompt `stage_c_v3_judge_prompt.txt`,
+The study judged Stage C with the frozen prompt `stage_c_v3_judge_prompt.txt`,
 the frozen rubric `stage_c_v3_rubric.md` and the frozen answer schema
 `stage_c_v3_judge_schema.json`, one independent call per record, the judge
 reading the rubric and its one record file from disk. This script makes the same
@@ -145,7 +145,7 @@ def is_done(d, record_id):
 
 
 def assemble(out_dir, record_ids):
-    """The judge output in the one-call-per-record shape the thesis validator reads."""
+    """The judge output in the one-call-per-record shape the validator reads."""
     raw = {}
     for rid in record_ids:
         f = Path(out_dir) / rid / "decision.json"

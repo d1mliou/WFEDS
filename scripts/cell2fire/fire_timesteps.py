@@ -1,9 +1,9 @@
-"""THESIS CORE: dynamic evacuation over the REAL fire's timesteps.
+"""CORE: dynamic evacuation over the REAL fire's timesteps.
 
 For EACH hourly Cell2Fire perimeter (`perimeters.geojson`, period 0..N) the whole
 evacuation problem is re-solved: exposure (which settlements are at risk NOW) ->
 friction routing (each to its nearest safe refuge on the fire-cut, friction-
-weighted graph). This demonstrates the thesis claim end-to-end: as the fire
+weighted graph). This demonstrates the central claim end-to-end: as the fire
 advances, roads close, routes lengthen and settlements get cut off.
 
 Reuses, with no duplication (DRY):

@@ -66,7 +66,7 @@ def test_check():
     assert j.check({"result": None}, "R0001") == ["no result record"]
 
 
-def test_assembled_output_is_read_by_the_thesis_validator(tmp_path):
+def test_assembled_output_is_read_by_the_validator(tmp_path):
     for rid in ("R0001", "R0002"):
         (tmp_path / rid).mkdir()
         (tmp_path / rid / "decision.json").write_text(

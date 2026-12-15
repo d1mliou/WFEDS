@@ -637,7 +637,7 @@ def test_no_ct_field_can_reach_the_gate():
     columns, and 3.4.2 states that none of them enters `deterministic_pass`, the
     `components` tuple, `full_system` or any audit decision column. One helpful
     `and row.get("ct_exact_set")` would silently move a diagnostic into every
-    published pass rate in the thesis, and nothing else in the suite would
+    published pass rate in the study, and nothing else in the suite would
     notice, because the gate would keep returning perfectly plausible booleans.
     A grep is the right instrument here: the point is that the substring is not
     in the code at all.

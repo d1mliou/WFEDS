@@ -29,7 +29,7 @@ docker build -f docker/Dockerfile -t wfeds .
 ```
 
 The Cell2Fire engine source is NOT part of this repository: the first build
-downloads the original Cell2Fire project at the exact version this thesis
+downloads the original Cell2Fire project at the exact version WFEDS
 targets (commit `b860bcc`), applies the two small WFEDS changes from
 `scripts/cell2fire/engine_patch/*.patch`, and compiles it from scratch
 (full `rm -f *.o *.gch && make` rebuild) - takes a while; cached afterwards.
@@ -63,7 +63,7 @@ docker run --rm -p 8000:8000 --env-file .env `
   the file on the HOST and injects real env vars - this is unrelated to
   `llm_config.py`'s own `.env` loader, which no-ops in the container since
   `/app/.env` is never COPY'd; real env vars win in its `setdefault` logic
-  anyway). Set `WFEDS_LLM_PRESET=gpt` and `OPENAI_API_KEY` for the thesis
+  anyway). Set `WFEDS_LLM_PRESET=gpt` and `OPENAI_API_KEY` for the evaluated
   configuration. Other provider presets are listed in `scripts/agent/llm_config.py`.
   `TELEGRAM_BOT_TOKEN` is NOT needed in web mode.
 - Weather is fetched live from Open-Meteo at run time - the container needs

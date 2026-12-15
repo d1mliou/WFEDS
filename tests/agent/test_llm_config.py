@@ -70,7 +70,7 @@ def test_get_model_falls_back_to_default_preset(monkeypatch):
     assert key == "test-default-key"
 
 
-def test_default_preset_is_the_thesis_gpt_configuration():
+def test_default_preset_is_the_evaluated_gpt_configuration():
     assert llm_config.DEFAULT_PRESET == "gpt"
 
 

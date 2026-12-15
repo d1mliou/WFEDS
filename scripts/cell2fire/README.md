@@ -1,6 +1,6 @@
 # Deterministic pipeline (`scripts/cell2fire/`)
 
-**This is THE deterministic geospatial core** of the thesis: a real **Cell2Fire**
+**This is THE deterministic geospatial core** of WFEDS: a real **Cell2Fire**
 fire simulation coupled to dynamic road-network evacuation. (The old synthetic-circle
 `stub/` snapshot was removed 2026-07-03 - this folder is now the single pipeline.)
 
@@ -36,7 +36,7 @@ engine. Stages, in order (▶ = run directly, · = library imported by others):
 - · `route_shortest_path.py` - routing primitives (`load_graph`, `route_to_line`, …).
 - · `evacuation.py` - exposure (`exposure_for_fire`: which settlements are at risk).
 - · `evacuate_routes.py` - friction routing (`route_to_refuges`: each to a safe refuge).
-- ▶ `fire_timesteps.py` - **THESIS CORE**: re-solve the whole evacuation at EACH hourly
+- ▶ `fire_timesteps.py` - **CORE**: re-solve the whole evacuation at EACH hourly
   perimeter → `timestep_evacuation.gpkg` + `timestep_summary.json`.
 
 **D. Visualization / validation** (evaluation scripts live in their OWN package

@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "wfeds"
 version = "1.0.0"
-description = "Geospatial LLM-agent prototype for wildfire evacuation decision support (MSc thesis, Harokopio University of Athens)"
+description = "WFEDS: time-dependent road accessibility under simulated wildfire spread, with a tool-calling LLM agent"
 requires-python = ">=3.10"
 
 # Core = the deterministic pipeline (fire-spread instance building, per-hour

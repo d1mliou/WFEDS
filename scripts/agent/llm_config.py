@@ -2,7 +2,7 @@
 
 The agent code talks to one interface (LiteLLM model strings); WHICH model runs
 is configuration, never code. Presets for Gemini, Claude and ChatGPT; the default
-is **gpt**, the configuration evaluated in the thesis. Selection order:
+is **gpt**, the configuration evaluated in the study. Selection order:
 
     1. explicit argument            get_model("claude")
     2. env var                      WFEDS_LLM_PRESET=gpt
@@ -10,7 +10,7 @@ is **gpt**, the configuration evaluated in the thesis. Selection order:
 
 API keys are NEVER hardcoded or committed: they come from the environment or a
 local `.env` file at the repo root (gitignored; see `.env.example`). This also
-enables the thesis evaluation axis "same scenario, different models".
+enables the study evaluation axis "same scenario, different models".
 
 Usage:
     from llm_config import get_model

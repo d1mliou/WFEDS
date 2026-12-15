@@ -1,7 +1,7 @@
 """Exploratory spatial validation of free-burning fire spread using subsequent
 VIIRS active-fire detections.
 
-The question (per the thesis evaluation plan, axis 1 - see the vault's
+The question (per the study evaluation plan, axis 1 - see the vault's
 Validation note): given only the information available at an initial time t0,
 does the Cell2Fire-based WFEDS pipeline produce a spatially plausible 24 h
 free-burning evolution, consistent with the LATER VIIRS detections?
@@ -331,7 +331,7 @@ def md_table(df):
 
 
 def write_report(run_dir, meta, table, summary, over, context):
-    """validation_report.md - the thesis-facing writeup: declared protocol,
+    """validation_report.md - the reader-facing writeup: declared protocol,
     per-pass table, time-matched pooled summary, over-spread, context, limitations."""
     lines = [
         "# Exploratory spatial validation of free-burning fire spread "
@@ -734,7 +734,7 @@ def main(run_dir_arg=None):
         print("(no evaluation passes inside the simulation window - per-pass "
               "table/charts skipped)")
 
-    # --- the thesis-facing report ---
+    # --- the reader-facing report ---
     interp = []
     if summary:
         interp.append(

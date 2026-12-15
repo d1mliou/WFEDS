@@ -718,7 +718,7 @@ def run_one(case, fixtures, preset, to_utc, output_contract="free"):
 # The five artefacts a run leaves behind. Any ONE of them means the folder
 # already holds somebody's evidence: raw.jsonl alone is an interrupted run, the
 # other four without it is a rescore's output, the full set is a published run
-# that the thesis, agent_eval_compare.py and axis3_full_system.py already cite.
+# that the study, agent_eval_compare.py and axis3_full_system.py already cite.
 # Until this guard existed main() did mkdir(exist_ok=True) and then opened
 # raw.jsonl in "w" mode, so one mistyped --out-dir destroyed all five without a
 # word - and raw replies cost real model calls that a non-deterministic model
@@ -1191,7 +1191,7 @@ def main():
         # published run. With no --out-dir, rescore() writes into the folder of
         # the file it is rescoring, and write_outputs then overwrites
         # agent_eval_raw.jsonl plus all four reports in place, wiping a frozen
-        # run the thesis and the downstream scripts already cite. With no
+        # run the study and the downstream scripts already cite. With no
         # --preset, the metrics resolve the model name from DEFAULT_PRESET,
         # stamping into agent_eval_metrics.json a model that
         # never produced these replies, and that string is exactly what

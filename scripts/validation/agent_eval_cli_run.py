@@ -5,7 +5,7 @@ evaluation: two ways to call the model"). Each repetition is one separate
 `claude -p` invocation that is given only what the agent gives the model:
 
   * `--system-prompt` replaces Claude Code's own. `--prompt v1` (the default) is
-    `agent.SYSTEM_PROMPT`, the prompt every model of the thesis ran with;
+    `agent.SYSTEM_PROMPT`, the prompt every model of the study ran with;
     `--prompt v2` is `system_prompt_v2.txt`, the same instructions rewritten for
     Claude Opus 5.5. A session folder keeps one prompt version;
   * `--tools ""` switches every built-in tool off, and the only tool is

@@ -145,7 +145,7 @@ def run_scenario(ignition_points=None, window_km=None, horizon_h=24,
         if src.exists():
             src.replace(run_dir / f)
 
-    # 4. per-hour evacuation (the thesis core)
+    # 4. per-hour evacuation (the core)
     _run([sys.executable, str(SCRIPTS_DIR / "fire_timesteps.py")],
          "per-hour evacuation", env=_py_env(run_dir, label, is_reference))
 

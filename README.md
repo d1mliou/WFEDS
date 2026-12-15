@@ -1,9 +1,11 @@
-# LLM-WFEDS
+# WFEDS
 
-**Developing and Evaluating a Geospatial LLM-Agent Prototype for Wildfire Evacuation Decision Support**
+**Wildfire Evacuation Decision Support: time-dependent road accessibility under simulated wildfire spread**
 
-MSc thesis, Harokopio University of Athens. Full text:
-<https://estia.hua.gr/entities/publication/4c954707-aebb-4508-9d11-e49a3f52dd5b>
+WFEDS is a research prototype that couples a fire-spread simulation with an
+hourly road-network analysis and an LLM agent that turns a natural-language
+request into one reproducible run. This repository holds its source code, build
+instructions and tests.
 
 ---
 
@@ -16,12 +18,15 @@ emergency-management analyst (not the evacuee). Study area: North Evia, Greece
 **What the user does:** opens the web app, marks where fire has been observed on
 the map (dropped pins and/or a drawn polygon of the observed front), and asks a
 question in plain Greek - e.g. *"τι θα κάψει σε 6 ώρες;"* or *"τρέξε 12 ώρες με
-παράθυρο 20 km για αύριο το μεσημέρι"*.
+παράθυρο 20 km για αύριο το μεσημέρι"*. The page has a Greek/English switch: the
+buttons, the legend and the fixed result cards are pre-translated in the page.
+The agent itself works and answers in Greek, the language in which it was
+evaluated.
 
 **What the system does:** a fully deterministic geospatial pipeline simulates the
 fire hour by hour (Cell2Fire, free-burning = the worst credible case), removes the
-road segments the fire cuts, penalises roads near the flames, and re-solves the
-evacuation routing of every threatened settlement to its nearest safe refuge at
+road links the fire cuts, penalises roads near the flames, and re-solves the
+routing of every settlement at risk to its nearest eligible destination at
 EVERY hourly time step. An LLM sits only at the workflow-control layer: it extracts
 the parameters from the free text, calls the one deterministic tool, and narrates
 the result in plain Greek with recommended response measures - always closing with
@@ -37,7 +42,7 @@ not the model).
 - a static map (PNG), an hour-by-hour animation (MP4), an interactive dashboard (HTML),
 - 4 GIS files per run (GeoJSON, EPSG:2100): hourly fire zones (polygons), hourly
   fronts (lines), all settlements with their evacuation hour, and the full road
-  network with the evacuation segments flagged,
+  network with the road links of the routes flagged,
 - an automatic per-simulation deliverable folder (`Data/Exports/<run_id>/`) with all
   of the above.
 
@@ -86,7 +91,7 @@ it anywhere on your disk, e.g. `C:\WFEDS_Data`. Remember that path for Step 6.
 
 ### Step 4 - Get an LLM API key and create the .env file
 
-The narration/advisory layer calls an LLM. For the thesis configuration, use the
+The narration/advisory layer calls an LLM. For the evaluated configuration, use the
 `gpt` preset and provide an OpenAI API key:
 
 1. Create a plain-text file named exactly `.env` in the repository root.
@@ -171,7 +176,7 @@ model can be reached in two ways, with the same prompt, tool, frozen output and
 scoring:
 
 * **API**, through LiteLLM and the presets in `scripts/agent/llm_config.py`. This
-  is the route of the thesis runs (GPT-5.6 Luna and Terra).
+  is the route of the GPT-5.6 Luna and Terra runs.
 * **Claude Code in headless mode**, through a Claude subscription instead of
   API credit. The WFEDS system prompt replaces Claude Code's own, its built-in
   tools are switched off, and the tool is served by
@@ -185,7 +190,7 @@ scoring:
   and its settings are recorded with each run.
 
 The run script takes `--prompt v1|v2`. `v1` (the default) is the agent's own
-system prompt, the one every thesis model ran with. `v2` is
+system prompt, the one every evaluated model ran with. `v2` is
 `scripts/validation/system_prompt_v2.txt`, the same rules rewritten for Claude
 Opus 5.5. A session folder keeps one prompt version, and the version and the
 prompt's hash are written to its `provenance.json`. For example:
@@ -198,21 +203,40 @@ Without `--cases` the script runs all 53 cases of `agent_eval_cases.jsonl`.
 
 `tests/validation/test_agent_eval_cli.py` checks that both routes give the model
 the same message and the same tool output, and that the command-line route
-reproduces the stored verdicts of the thesis runs.
+reproduces the stored verdicts of the evaluation runs.
+
+## Evaluation (brief)
+
+All experiments use the 2021 North Evia fire as the scenario. Three questions
+are examined, each with its own scripts in `scripts/validation/`:
+
+* **Fire simulation settings.** The reference simulation is compared with
+  variants that change the initialization, the wind input or the internal time
+  step, against VIIRS active-fire detections and in terms of the resulting
+  accessibility states (`validate_overlay.py`, `perimeter_convergence.py`,
+  `supervisor_fire_sensitivity.py`). This is a sensitivity analysis of the
+  settings, not a claim about which one reproduces the 2021 fire best.
+* **Hourly rerouting against a static plan.** Each settlement's first route and
+  destination are kept fixed as a static baseline, and the hour in which that
+  plan stops being valid is compared with the hourly recomputation of WFEDS
+  (`static_vs_dynamic.py`, `initial_state_accessibility.py`).
+* **The LLM agent.** Parameter extraction, the decision to call the tool and
+  the communication of the result are assessed separately on a suite of test
+  requests in Greek (`agent_eval.py` and the `stage_c_*` scripts).
 
 ## Under the hood (brief)
 
 | Component | Description |
 |---|---|
-| Fire spread | **Cell2Fire** - the actual fire-spread simulator, run hour by hour, free-burning (worst case: no firefighting assumed). Its source code is not copied into this repository. Instead, the repo only records which exact version of the original Cell2Fire project to use (commit `b860bcc`) plus two small changes made for this thesis, in `scripts/cell2fire/engine_patch/` (let the fire start from an observed front line; report flame intensity). Every time the Docker image is built, that exact version is automatically downloaded and compiled from scratch - checked to produce identical results to the original (non-Docker) setup it replaced. |
-| Network & exposure | Edges crossing the perimeter removed; survivors friction-penalised by distance; per-hour re-routing to nearest safe refuge; settlements flagged routed / cut off / impacted. |
+| Fire spread | **Cell2Fire** - the actual fire-spread simulator, run hour by hour, free-burning (worst case: no firefighting assumed). Its source code is not copied into this repository. Instead, the repo only records which exact version of the original Cell2Fire project to use (commit `b860bcc`) plus two small changes made for WFEDS, in `scripts/cell2fire/engine_patch/` (let the fire start from an observed front line; report flame intensity). Every time the Docker image is built, that exact version is automatically downloaded and compiled from scratch - checked to produce identical results to the original (non-Docker) setup it replaced. |
+| Network & exposure | Edges crossing the perimeter removed; survivors friction-penalised by distance; per-hour re-routing to the nearest eligible destination; settlements flagged routed / cut off / impacted. |
 | LLM layer | One coarse tool wraps the whole pipeline; user times are Greece-local (the tool owns the UTC conversion); geometry only ever comes from the user (pins/polygon - never guessed). Every agent-triggered run also writes a `provenance.json` audit record (preset, exact model IDs reported by the API, SHA-256 of the system prompt and tool schema, the tool arguments as extracted and as resolved, the user's text/pins, the final narration, timestamps) - full traceability for the system-level evaluation. |
 | Web backend | FastAPI in the same container: cookie sessions, SSE progress, GIS export generation, same-origin UI (vanilla JS + Leaflet). |
 
 ```
 scripts/cell2fire/   the deterministic pipeline (fire sim, evacuation, dashboard)
 scripts/agent/       the LLM agent + Telegram channel
-scripts/validation/  the evaluation scripts (VIIRS fire-spread validation protocol)
+scripts/validation/  the evaluation scripts (VIIRS comparison, static plan vs hourly rerouting, agent evaluation)
 scripts/data_prep/   one-off geodata acquisition
 docker/              container build, FastAPI backend, browser UI, verification tooling
 tests/               pytest suite
@@ -222,6 +246,6 @@ Branches: `main` = current system. `legacy-main` = frozen pre-Docker (WSL/Telegr
 
 ## Status
 
-The implementation is complete end to end, and so is the thesis built on it: the
-evaluation and the write-up are finished and the thesis is published. The full text
-is linked at the top of this README.
+The implementation is complete end to end. The system and its evaluation are
+described in a journal article that is in preparation; the reference will be
+added here once it is available.

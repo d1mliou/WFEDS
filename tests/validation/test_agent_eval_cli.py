@@ -3,7 +3,7 @@
 They check that the model is given what `WfedsAgent` gives it (user message,
 tool definition, tool output) and that a row built from a transcript carries the
 verdicts `agent_eval.run_one` would give. Tests that need the frozen golden run
-or the stored thesis runs are skipped when the data folder is absent. No test
+or the stored study runs are skipped when the data folder is absent. No test
 calls a model.
 """
 
@@ -25,7 +25,7 @@ CASES = REPO / "scripts" / "validation" / "agent_eval_cases.jsonl"
 # folder, and skip without it.
 REAL_DATA = REPO / "data"
 REAL_GOLDEN = REAL_DATA / ae.GOLDEN_RESULT.relative_to(ae.DATA_DIR)
-# The thesis runs were archived into Exports/ΠΑΛΙΑ on 2026-12-03.
+# The study runs were archived into Exports/ΠΑΛΙΑ on 2026-12-03.
 STORED = REAL_DATA / "Exports" / "ΠΑΛΙΑ" / "axis3_v3_full_20260923"
 needs_golden = pytest.mark.skipif(not REAL_GOLDEN.exists(), reason="golden run not on disk")
 
@@ -198,13 +198,13 @@ def test_client_error_is_an_error():
     assert row["all_gates_ok"] is False
 
 
-# --- same verdicts as the thesis runs -----------------------------------------
+# --- same verdicts as the study runs -----------------------------------------
 _VERDICTS = ("stage_a_ok", "stage_a_problems", "stage_b_ok", "stage_b_problems", "numeric_ok",
              "suspicious_numbers", "policies", "policy_problems", "cutoff_hours_to_cover",
              "invalid_input_behaviour", "narrative_surface", "all_gates_ok")
 
 
-@pytest.mark.skipif(not STORED.exists(), reason="stored thesis runs not on disk")
+@pytest.mark.skipif(not STORED.exists(), reason="stored study runs not on disk")
 @pytest.mark.parametrize("cell", ["luna_free", "luna_structured", "terra_free", "terra_structured"])
 def test_build_row_reproduces_stored_verdicts(cell):
     import agent

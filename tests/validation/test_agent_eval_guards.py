@@ -5,7 +5,7 @@ into by accident, and that the two deliberate ways past that refusal behave as
 declared. This matters more than it looks: raw replies cost real model calls and
 the models are not deterministic, so an overwritten run is not recoverable by
 re-running the same command, and the frozen 2026-09-01 baseline and the
-2026-09-21 pilots are cited by the thesis, by agent_eval_compare.py and by
+2026-09-21 pilots are cited by the study, by agent_eval_compare.py and by
 axis3_full_system.py.
 
 Every test here is OFFLINE. Nothing imports litellm, nothing calls a model and

@@ -12,7 +12,7 @@ Sheets are ordered by how much each label matters to the reported findings:
                   as grounded advice), sampled rather than exhausted;
   3. Υπόλοιπα     SUPPORTED + LIMITATION_STATEMENT - near-mechanical, sampled;
   4. Απαντήσεις   one row per repetition: question, reply, tool numbers, notes;
-  5. Σύνοψη       the aggregate the thesis quotes, plus live audit progress;
+  5. Σύνοψη       the aggregate the study quotes, plus live audit progress;
   6. Ονόματα      the invented place/road name inventory.
 
 Run:

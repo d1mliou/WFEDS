@@ -454,7 +454,7 @@ def md_table(df):
 
 def write_report(run_dir, meta, hourly, ts, stab, signed_summary, zones,
                  rate):
-    """perimeter_report.md - the thesis-facing writeup: declared protocol,
+    """perimeter_report.md - the reader-facing writeup: declared protocol,
     step-0 window check, hourly table, t* + stability, signed distances,
     zones, rate statement, interpretation, limitations."""
     hour_cols = ["hour", "sim_km2", "mean_s2r_m", "mean_r2s_m", "d_t_m",
@@ -977,7 +977,7 @@ def main(run_dir_arg=None):
     zones.to_csv(run_dir / "perimeter_zones.csv", index=False)
     print(f"Saved zone table -> {run_dir / 'perimeter_zones.csv'}")
 
-    # --- the thesis-facing report ---
+    # --- the reader-facing report ---
     interp = []
     if ts is not None and not ts["censored"]:
         interp.append(
