@@ -410,7 +410,7 @@ async def post_translate(body: TranslateIn):
         out = await asyncio.to_thread(_translate.translate, body.text, body.target)
     except ValueError as e:
         raise HTTPException(400, str(e))
-    except Exception as e:      # missing key, litellm auth/network/rate limit
+    except Exception as e:      # missing key, network, quota of the translation service
         raise HTTPException(502, f"{type(e).__name__}: {e}")
     return {"text": out}
 

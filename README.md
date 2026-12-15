@@ -23,8 +23,10 @@ buttons, the legend and the fixed result cards are pre-translated in the page.
 The agent itself works and answers in Greek, the language in which it was
 evaluated. In English mode a request typed in English is translated into Greek
 before it reaches the agent, and the reply is translated into English for
-display only (`docker/translate.py`, a separate step that leaves the agent
-unchanged).
+display only. This step uses the Google Cloud Translation API, not a language
+model, and leaves the agent unchanged (`docker/translate.py`). It needs a
+`GOOGLE_TRANSLATE_API_KEY` line in `.env`; without it the page shows the Greek
+text.
 
 **What the system does:** a fully deterministic geospatial pipeline simulates the
 fire hour by hour (Cell2Fire, free-burning = the worst credible case), removes the
