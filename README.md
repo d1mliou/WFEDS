@@ -54,6 +54,8 @@ not the model).
 - an automatic per-simulation deliverable folder (`Data/Exports/<run_id>/`) with all
   of the above.
 
+The fields of every output file are listed in [docs/outputs.md](docs/outputs.md).
+
 Two interfaces share the same agent: the **web app** (primary, fully containerized)
 and a **Telegram bot** (secondary/mobile, runs on the host with the engine in WSL).
 
