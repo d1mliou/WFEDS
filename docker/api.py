@@ -59,6 +59,7 @@ run_scenario.run_engine = run_engine_docker
 
 from agent import WfedsAgent                           # noqa: E402
 from run_scenario import RUNS_DIR                      # noqa: E402
+import translate as _translate                         # noqa: E402
 
 from fastapi import FastAPI, HTTPException, Request, Response  # noqa: E402
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse  # noqa: E402
@@ -230,6 +231,11 @@ class ChatIn(BaseModel):
     text: str
 
 
+class TranslateIn(BaseModel):
+    text: str
+    target: str                            # "en" | "el"
+
+
 def _all_points(session):
     """Every seed point in the session (pins + polygon-derived), flat list."""
     return (list(session["pins"])
@@ -391,6 +397,22 @@ async def post_chat(body: ChatIn, request: Request, response: Response):
 
     threading.Thread(target=worker, daemon=True).start()
     return JSONResponse({"stream_id": stream_id}, status_code=202)
+
+
+@app.post("/api/translate")
+async def post_translate(body: TranslateIn):
+    """Display-only translation for the English mode of the web page.
+
+    A separate step around the agent, which is not modified: an English
+    request is turned into Greek before /api/chat, and the Greek reply is
+    turned into English for display. See translate.py."""
+    try:
+        out = await asyncio.to_thread(_translate.translate, body.text, body.target)
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+    except Exception as e:      # missing key, litellm auth/network/rate limit
+        raise HTTPException(502, f"{type(e).__name__}: {e}")
+    return {"text": out}
 
 
 @app.get("/api/chat/{stream_id}/stream")

@@ -408,6 +408,47 @@ $("ovPlay").addEventListener("click", () => {
   }, 800);
 });
 
+/* The reply always ends with an advisory/limits statement, usually after
+   a "---" separator; style that tail as a muted disclaimer. */
+function replyHtml(text) {
+  const parts = text.split(/\n-{3,}\n/);
+  let html = renderText(parts[0]);
+  if (parts.length > 1) {
+    html += '<div class="disclaimer">' + renderText(parts.slice(1).join("\n")) + "</div>";
+  }
+  return html;
+}
+
+/* Display-only translation (see docker/translate.py). The agent always
+   works and answers in Greek; in English mode its reply is translated for
+   display and a request typed in English is translated before it is sent. */
+const HAS_GREEK = /[\u0370-\u03ff\u1f00-\u1fff]/;
+
+async function translateText(text, target) {
+  const d = await api("/api/translate", { text, target });
+  return d.text;
+}
+
+async function showReply(div) {
+  const raw = div.dataset.reply;
+  if (LANG !== "en") { div.innerHTML = replyHtml(raw); return; }
+  if (div.dataset.replyEn) { div.innerHTML = replyHtml(div.dataset.replyEn); return; }
+  if (div.dataset.translating) return;
+  div.dataset.translating = "1";
+  div.innerHTML = replyHtml(raw) + '<div class="disclaimer">' + escapeHtml(t("translating")) + "</div>";
+  try {
+    div.dataset.replyEn = await translateText(raw, "en");
+  } catch (_) {
+    delete div.dataset.translating;
+    if (LANG === "en") {
+      div.innerHTML = replyHtml(raw) + '<div class="disclaimer">' + escapeHtml(t("translateFailed")) + "</div>";
+    }
+    return;
+  }
+  delete div.dataset.translating;
+  showReply(div);                           // the language may have changed meanwhile
+}
+
 function renderDone(data) {
   (data.cards || []).forEach((c) => {
     const div = document.createElement("div");
@@ -418,14 +459,9 @@ function renderDone(data) {
   });
 
   if (data.reply) {
-    /* The reply always ends with an advisory/limits statement, usually after
-       a "---" separator; style that tail as a muted disclaimer. */
-    const parts = data.reply.split(/\n-{3,}\n/);
-    let html = renderText(parts[0]);
-    if (parts.length > 1) {
-      html += '<div class="disclaimer">' + renderText(parts.slice(1).join("\n")) + "</div>";
-    }
-    addMsg("agent", html);
+    const div = addMsg("agent", replyHtml(data.reply));
+    div.dataset.reply = data.reply;         // the agent's own (Greek) text, kept as written
+    showReply(div);
   }
 
   if (data.files && data.files.length) {
@@ -490,9 +526,16 @@ $("chatForm").addEventListener("submit", async (ev) => {
   setBusy(true);
   const progress = addMsg("progress", '<span class="spinner"></span><span>' + escapeHtml(t("sending")) + "</span>");
 
+  /* English mode: the agent is given the request in Greek. If the translation
+     step fails, the request is sent as typed. */
+  let outgoing = text;
+  if (LANG === "en" && !HAS_GREEK.test(text)) {
+    try { outgoing = await translateText(text, "el"); } catch (_) { outgoing = text; }
+  }
+
   let streamId;
   try {
-    const d = await api("/api/chat", { text });
+    const d = await api("/api/chat", { text: outgoing });
     streamId = d.stream_id;
   } catch (e) {
     progress.remove();
@@ -549,6 +592,7 @@ function applyLang() {
   document.querySelectorAll("[data-i18n-placeholder]").forEach((el) => { el.placeholder = t(el.dataset.i18nPlaceholder); });
   document.querySelectorAll("[data-i18n-alt]").forEach((el) => { el.alt = t(el.dataset.i18nAlt); });
   document.querySelectorAll(".card[data-raw]").forEach((el) => { el.textContent = srv(el.dataset.raw); });
+  document.querySelectorAll(".msg.agent[data-reply]").forEach((el) => { showReply(el); });
   $("welcome").innerHTML = t("welcome");
   $("ovPlay").title = t("play");
   $("ovClose").title = t("closeResults");
