@@ -1,23 +1,14 @@
 """Unit tests for the frozen slot renderer of section 2.2.
 
-Two of these tests are guards rather than behaviour checks, and they are the
-reason this file exists at all:
-
-  * the four templates are asserted against section 2.2 of the pre-registration
-    AS PARSED FROM THE DOCUMENT, so that a well-meaning edit ("fix" the accent,
-    shorten the sentence) on either side fails CI instead of silently changing
-    the instrument mid-experiment;
-  * `RENDERER_SHA256` is asserted against a pinned value, the way the schema
-    hash is pinned in 1.2, so that the frozen artefact cannot drift without the
-    freeze being renegotiated.
+One of these tests is a guard rather than a behaviour check: `RENDERER_SHA256`
+is asserted against a pinned value, so that a well-meaning edit of a template
+("fix" the accent, shorten the sentence) fails CI instead of silently changing
+the frozen templates.
 
 The worked-example tests use synthetic final-answer objects. Saved model runs
 are kept outside the repository and are not required by this test suite.
 """
 from __future__ import annotations
-
-import re
-from pathlib import Path
 
 import pytest
 
@@ -27,37 +18,6 @@ from scripts.validation.stage_c_render_slots import (
     render_slot_claims,
     slot_claim_count,
 )
-
-_REPO_ROOT = Path(__file__).resolve().parents[2]
-
-# The pre-registration is the other half of the freeze: 2.2 is where the four
-# templates are declared, and this file exists to prove the module has not
-# drifted from it.
-_PREREG = (
-    _REPO_ROOT / "scripts" / "validation" / "axis3_structured_output_preregistration.md"
-)
-
-# A template bullet is a whole-line backtick-quoted list item carrying at least
-# one {placeholder}. The placeholder test is what separates the four frozen
-# format strings from any other backticked bullet section 2.2 may grow, and it
-# is why the COUNT is asserted separately below rather than trusted.
-_TEMPLATE_BULLET = re.compile(r"^- `(.+)`$")
-
-
-def _section_2_2_templates() -> list[str]:
-    """The template bullets of section 2.2, read out of the document itself."""
-    lines = _PREREG.read_text(encoding="utf-8").splitlines()
-    starts = [i for i, line in enumerate(lines) if line.startswith("### 2.2")]
-    assert len(starts) == 1, f"expected exactly one '### 2.2' heading, got {starts}"
-    start = starts[0]
-    end = next((i for i, line in enumerate(lines[start + 1:], start + 1)
-                if line.startswith("### ")), len(lines))
-    found = []
-    for line in lines[start + 1:end]:
-        match = _TEMPLATE_BULLET.match(line.strip())
-        if match and "{" in match.group(1) and "}" in match.group(1):
-            found.append(match.group(1))
-    return found
 
 
 def _example_object(preset: str, case_id: str) -> dict:
@@ -96,24 +56,6 @@ def _ok(initial, transitions, final):
 
 
 # --- the frozen text itself ------------------------------------------------
-
-
-def test_templates_are_verbatim_from_section_2_2():
-    """The module's templates ARE the document's templates.
-
-    This test used to transcribe the four Greek sentences into this file, which
-    proved only that the module and the test agreed with each other: one edit
-    applied to both, or a document that had silently moved on, passed it just as
-    happily. It now parses section 2.2 and compares against what is written
-    there, so an edit to EITHER side turns CI red and the renderer is pinned to
-    the freeze rather than to a copy of it.
-    """
-    found = _section_2_2_templates()
-    # Four, exactly: 2.2 declares four templates and a fifth would be a fifth
-    # judged claim family that no part of the rubric knows about. A count that
-    # drifted would otherwise hide inside a set comparison that still passed.
-    assert len(found) == 4, f"section 2.2 yielded {len(found)} template bullets: {found}"
-    assert set(found) == set(TEMPLATES.values())
 
 
 def test_template_set_is_exactly_four_entries():

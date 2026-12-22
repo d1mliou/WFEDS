@@ -1,5 +1,4 @@
-"""The structured-output contract for the Axis-3 intervention (pre-registration
-`scripts/validation/axis3_structured_output_preregistration.md`).
+"""The structured-output contract for the Axis-3 intervention.
 
 WHY A SEPARATE MODULE: `agent.py`'s SYSTEM_PROMPT and TOOLS must stay byte-identical
 across both experimental arms, so their hashes keep pinning the frozen 2026-09-01

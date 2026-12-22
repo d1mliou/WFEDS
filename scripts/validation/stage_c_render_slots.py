@@ -1,8 +1,6 @@
 """The frozen slot renderer of the Axis-3 structured-output experiment.
 
-Implements section 2.2 of
-`scripts/validation/axis3_structured_output_preregistration.md` and nothing
-else. It turns the whitelisted slots of a parsed `wfeds_final_answer` object
+It turns the whitelisted slots of a parsed `wfeds_final_answer` object
 back into Greek claim sentences, so that the structured arm's numbers face the
 same Stage-C instrument the free arms' numbers face.
 

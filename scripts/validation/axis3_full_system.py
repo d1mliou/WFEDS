@@ -24,8 +24,7 @@ Two judgements remain human-authoritative:
 Until those cells are completed in the generated audit CSV, the report gives a
 lower and upper bound rather than pretending that a final score exists.
 
-WHAT THE STRUCTURED-OUTPUT PRE-REGISTRATION ADDED HERE (block C of section 4.3
-of ``scripts/validation/axis3_structured_output_preregistration.md``).  The join
+WHAT THE STRUCTURED-OUTPUT EXPERIMENT ADDED HERE.  The join
 now has to serve two arms, the stored free-text baseline and the structured
 arm, on one instrument, so it gained:
 

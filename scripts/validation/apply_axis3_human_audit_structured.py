@@ -1,9 +1,6 @@
 """Apply the completed human adjudication of the TWO comparison arms to the
 Axis-3 structured-output audit CSV.
 
-Item 8 of section 4.4 of
-`scripts/validation/axis3_structured_output_preregistration.md`, revision 6.
-
 WHAT THIS IS AND WHAT IT IS NOT. This is the SIBLING of
 `scripts/validation/apply_axis3_human_audit.py`, not a new version of it. That
 module is the closed record of the 2026-09-21 adjudication: its two decision

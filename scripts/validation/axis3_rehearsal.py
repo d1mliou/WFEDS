@@ -681,15 +681,22 @@ def main(argv=None) -> int:
 
 
 def frozen_hashes() -> dict[str, str]:
-    """The rubric, judge prompt, renderer, schema and system prompt pins.
+    """The renderer, schema and system prompt pins.
 
     Carried into the rehearsal record so the artefact says which instruments
     were frozen when it was produced, rather than pointing at a module a reader
     would have to go and run.
     """
     sys.path.insert(0, str(_HERE))
-    from stage_c_hashes import frozen_artefact_hashes  # noqa: E402
-    return frozen_artefact_hashes()
+    sys.path.insert(0, str(_HERE.parent / "agent"))
+    from stage_c_render_slots import RENDERER_SHA256  # noqa: E402
+    from final_answer_schema import FINAL_ANSWER_SCHEMA_SHA256  # noqa: E402
+    import agent  # noqa: E402
+    return {
+        "renderer_sha256": RENDERER_SHA256,
+        "final_answer_schema_sha256": FINAL_ANSWER_SCHEMA_SHA256,
+        "system_prompt_sha256": agent.SYSTEM_PROMPT_SHA256,
+    }
 
 
 def _batch_uids(batch_dir: Path) -> set[str]:

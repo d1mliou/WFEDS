@@ -1,8 +1,7 @@
 """Structured-output contract validator for the Axis-3 intervention.
 
-Implements sections 2.4 (the nine contract outcomes), 3.4.1 and 3.4.6 (the
-critical-transition decomposition) of
-`scripts/validation/axis3_structured_output_preregistration.md`, revision 5.
+Implements the nine contract outcomes and the critical-transition
+decomposition of the structured-output experiment.
 
 WHAT THIS IS FOR. `agent_eval.py` writes `agent_eval_raw.jsonl` at run time, when
 the contract taxonomy and the three critical-transition metrics did not yet exist.

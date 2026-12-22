@@ -38,8 +38,7 @@ web = [
     # that decides HOW response_format reaches each provider (OpenAI strict json_schema
     # versus a stripped Gemini generationConfig), so it is part of the treatment, not
     # packaging trivia. 1.90.3 is the version the 2026-09-21 pilot ran on and the version
-    # the 130 scored runs must run on. See
-    # scripts/validation/axis3_structured_output_preregistration.md section 1.4.
+    # the 130 scored runs must run on.
     "litellm==1.90.3",
     "orjson",               # litellm imports it lazily inside completion()
     "fastapi",
