@@ -1,8 +1,7 @@
 """Exploratory spatial validation of free-burning fire spread using subsequent
 VIIRS active-fire detections.
 
-The question (per the study evaluation plan, axis 1 - see the vault's
-Validation note): given only the information available at an initial time t0,
+The question (study evaluation plan, axis 1): given only the information available at an initial time t0,
 does the Cell2Fire-based WFEDS pipeline produce a spatially plausible 24 h
 free-burning evolution, consistent with the LATER VIIRS detections?
 

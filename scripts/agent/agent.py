@@ -266,7 +266,7 @@ def _compact(result):
         # Without this legend the columns are bare English tokens in an
         # otherwise Greek exchange, and `cut_off` reads as "cut-off roads".
         # Evaluation 2026-08/09 showed that to be the single commonest error:
-        # settlements narrated as road segments. See [[Validation]] 3b.
+        # settlements narrated as road segments.
         "field_meanings": {
             "at_risk": "ΟΙΚΙΣΜΟΙ σε κίνδυνο (= routed + cut_off + impacted)",
             "routed": "ΟΙΚΙΣΜΟΙ που έχουν ακόμη διαδρομή διαφυγής",

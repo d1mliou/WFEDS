@@ -5,8 +5,7 @@ into by accident, and that the two deliberate ways past that refusal behave as
 declared. This matters more than it looks: raw replies cost real model calls and
 the models are not deterministic, so an overwritten run is not recoverable by
 re-running the same command, and the frozen 2026-09-01 baseline and the
-2026-09-21 pilots are cited by the study, by agent_eval_compare.py and by
-axis3_full_system.py.
+2026-09-21 pilots are cited by the study.
 
 Every test here is OFFLINE. Nothing imports litellm, nothing calls a model and
 nothing reads the real Exports tree: the guard is deliberately placed before
@@ -226,9 +225,8 @@ def test_discard_moves_every_artefact_aside_and_lets_the_run_proceed(tmp_path):
         [f"discarded_{n}" for n in agent_eval.RESULT_FILENAMES]
         + [f"discarded_{agent_eval.MANIFEST_NAME}"])
     # Nothing was deleted, and nothing under the out-dir still answers to a
-    # canonical filename: agent_eval_compare.load() falls back to
-    # rglob("agent_eval_metrics.json"), and a discarded run must never be what
-    # that fallback finds.
+    # canonical filename, so a recursive search for
+    # "agent_eval_metrics.json" can never find a discarded run.
     assert (moved / "discarded_agent_eval_report.md").read_text(
         encoding="utf-8") == "agent_eval_report.md"
     assert list(tmp_path.rglob("agent_eval_metrics.json")) == []

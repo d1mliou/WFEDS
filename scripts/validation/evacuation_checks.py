@@ -1,6 +1,5 @@
 """Axis 2: evacuation verification and plausibility. Protocol declared
-2026-08-27, revised the same day (see Validation.md Section 2a, Decision log
-2026-08-27).
+2026-08-27, revised the same day.
 
 Runs against an EXISTING scenario run's outputs (perimeters.geojson,
 timestep_evacuation.gpkg, timestep_summary.json) - no new simulation, no LLM
@@ -353,7 +352,7 @@ def write_report(run_dir, meta, checks, length_df, edges_series, route_delta,
         "",
         f"Run: `{meta['run_id']}` - {meta['n_periods']} hourly periods, "
         f"{meta['n_routes']} stored routes, {meta['n_atrisk_rows']} settlement-hour rows. "
-        "Protocol declared 2026-08-27 (Validation.md Section 2a). No new simulation, "
+        "Protocol declared 2026-08-27. No new simulation, "
         "no LLM call.",
         "",
         "## Why these checks are not circular",

@@ -3,8 +3,7 @@
 Compares the stored accessibility outputs of the reference run, which starts
 from the whole observed initial fire front, with run A, which starts from a
 single ignition point and is otherwise identical. Runs B and C enter a compact
-summary table only. The method and the agreed decisions are in the vault note
-"Methods/Initial fire state and accessibility".
+summary table only.
 
 Stored outputs only: no new fire simulation and no new routing. The settlement
 states come from each run's `timestep_evacuation.gpkg` (layer `at_risk`) and the

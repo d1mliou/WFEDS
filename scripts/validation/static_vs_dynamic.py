@@ -1,9 +1,7 @@
 """Static versus dynamic routing on a stored WFEDS run (article analysis).
 
 Question: how much does the hourly rerouting of WFEDS add over a route plan that
-is fixed at each settlement's first routed hour and never updated? The protocol
-is that of the review of 2026-11-23; the method and the agreed implementation
-decisions are in the vault note "Methods/Static vs dynamic routing comparison".
+is fixed at each settlement's first routed hour and never updated?
 
 No new fire simulation. Every hour of the stored run is re-solved from its
 stored perimeter with the UNMODIFIED WFEDS functions, and the result must agree

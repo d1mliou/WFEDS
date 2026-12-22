@@ -1,5 +1,5 @@
 """Perimeter-to-perimeter geometric convergence and rate diagnostic (axis 1,
-part 1b - see the vault's Validation note).
+part 1b).
 
 The question: at which simulated hour does the free-burning perimeter come
 GEOMETRICALLY CLOSEST to the final satellite-mapped burned-area perimeter,

@@ -8,7 +8,7 @@ the contract taxonomy and the three critical-transition metrics did not yet exis
 This module is the offline second pass that adds them: it reads the stored row,
 re-parses the compact payload the model actually saw, and writes the verdict back
 into the same row schema. It costs no model call and no re-run, which is the whole
-point of pre-registering it as a separate pass: the 130 structured runs are paid
+point of keeping it as a separate pass: the 130 structured runs are paid
 for once and can be re-scored as often as the scoring code changes.
 
     python scripts/validation/stage_c_structured.py <raw.jsonl> [...] \
@@ -31,8 +31,8 @@ WHAT THIS MODULE DELIBERATELY DOES NOT DO.
 * It computes no rates into the row. Every published rate is a sum over rows
   divided by a denominator named in 3.4.1 and 3.4.3, so the denominator stays
   visible in the aggregation instead of being baked into a per-row number.
-* It writes no `judgeable_surface` field. That predicate is arm-neutral and lives
-  in `axis3_full_system.py` (edits C2/C3), and 2.4 is explicit that on a free arm
+* It writes no `judgeable_surface` field. That predicate is arm-neutral and is
+  not computed here; on a free arm
   it must never consult `contract_outcome`: it is (no error) AND (a compact
   parsed) AND (the arm's narrative surface clears 120 characters), full stop. A
   `contract_outcome` written here is the recorded reason for a verdict, never an
@@ -48,8 +48,7 @@ FIELDS WRITTEN BEYOND THE 17 OF 3.4.6, and why each one is here:
   call, which 2.4 requires for two splits it cannot otherwise make: `not_json`
   truncation ("length") against ignored contract ("stop"), and a provider content
   filter (excluded from the schema-validity denominator) against a model refusal
-  (counted invalid). The raw row does not carry it yet (pre-registration edits A7
-  and B3 add it), so it is read from `provider_meta` when present.
+  (counted invalid). It is read from `provider_meta` when present.
 * `contract_problems`         which of the five semantic rules of 1.3 failed.
   Without it `validator_invalid` is a verdict with no stated reason.
 * `schema_conformant`, `schema_errors`, `status_consistent`  named explicitly in
@@ -143,7 +142,7 @@ _schema_validator = None
 
 
 def cutoff_events(compact):
-    """The pre-registered ground-truth rule, imported from `agent_eval.py`.
+    """The ground-truth rule, imported from `agent_eval.py`.
 
     Lazy and cached on purpose. `agent_eval` reconfigures stdout and bootstraps
     two sys.path entries at import time, and nothing that merely imports this
@@ -404,11 +403,11 @@ def semantic_problems(obj, compact, gt, mismatches):
         empty = [s for s, v in ((SLOT_INITIAL, initial), (SLOT_CRITICAL, critical),
                                 (SLOT_FINAL, final)) if not v]
         if empty:
-            # NOTE the one collision in the pre-registration: with a degenerate GT
+            # NOTE the one collision between the rules: with a degenerate GT
             # (n_gt == 0, 3.4.1) rule 3 demands an EMPTY critical_transitions while
             # this rule demands a non-empty one. 1.3 is followed literally here and
             # the collision is recorded rather than patched, because patching it
-            # would be exactly the unpre-registered decision the document forbids.
+            # would change a scoring rule after the runs.
             # It cannot occur on the 13 in-scope cases: the frozen fixture always
             # has a rising cut_off.
             problems.append("rule 4: status is ok but empty " + ", ".join(empty))

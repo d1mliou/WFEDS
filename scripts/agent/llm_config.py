@@ -33,7 +33,7 @@ PRESETS = {
                    "params": {"reasoning_effort": "none"}},
     # A preset is never repointed once a scored run has been published under it,
     # so a second gpt-5.6 model gets its own name rather than replacing the one
-    # above (see [[Decision log]] 2026-08-31 on preset-name provenance).
+    # above.
     "gpt-terra":  {"model": "openai/gpt-5.6-terra", "key_env": "OPENAI_API_KEY",
                    "params": {"reasoning_effort": "none"}},
 }

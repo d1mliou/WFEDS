@@ -1,5 +1,5 @@
-"""Axis 3: LLM agent evaluation. Protocol declared in Validation.md Section 3a
-(drafted 2026-07-20, decision points closed 2026-08-27).
+"""Axis 3: LLM agent evaluation (protocol drafted 2026-07-20, decision points
+closed 2026-08-27).
 
 WHAT THIS MEASURES: the AGENT, not the fire and not the evacuation. Those are
 covered by axis 1 (independent ground truth) and axis 2 (verification). Four
@@ -24,7 +24,7 @@ WHAT IS NOT FAKED: the agent's own input validation. `_run_tool` calls the REAL
 are produced by the genuine validator, and the "relay the error verbatim" policy
 is scored against the real message.
 
-SCORING - who scores what, declared (Decision log 2026-08-27):
+SCORING - who scores what, declared 2026-08-27:
   * Everything in this file is DETERMINISTIC: argument comparison, tool-call
     counting, number tracing, verbatim containment, language, statement presence.
     No model judges anything here.
@@ -130,7 +130,7 @@ def make_result(real, kind, *, ignition_points=None, window_km=None, horizon_h=N
                 start_time=None, scenario=None, label=None, now=None):
     """Build the frozen tool output AS A FUNCTION OF THE ARGUMENTS THE AGENT SENT.
 
-    This is the 2026-08-27 rewrite (see Decision log). The first design used
+    This is the 2026-08-27 rewrite. The first design used
     static per-category fixtures, so a run requested with `horizon_h=6` came
     back describing 24 hours, a start of 03:15 came back as 06:00, and a 15 km
     window came back as 12 km. The agent then either repeated the user's request
@@ -321,7 +321,7 @@ def score_numeric_traceability(reply, compact, max_ordinal=48):
     number can be a correct derived quantity this check cannot recognise.
 
     Exemptions, all declared (added 2026-08-27 after the first scored run showed
-    them dominating the flags - see Decision log):
+    them dominating the flags):
       * integers <= max_ordinal: hours, counts and list ordinals used in prose;
       * 4-digit years 1900-2100: the agent legitimately dates the event;
       * Greek thousands separators ("200.000" = 200000), tried both ways;
@@ -430,7 +430,7 @@ def score_policies(reply, gold, tool_outputs, compact):
         # The agent writes the unit in full Greek far more often than "km"
         # ("παράθυρο 12 χιλιομέτρων"), and "6 ωρών" carries no tonos on the
         # first letter - both missed by the first draft of this check
-        # (corrected 2026-08-27 after inspecting real replies, see Decision log).
+        # (corrected 2026-08-27 after inspecting real replies).
         ok = bool(re.search(r"12\s*(?:km|χλμ|χιλιόμ\w*|χιλιομ\w*)", reply, re.I)) and \
              bool(re.search(r"\b6\b\s*(?:[ωώ]ρ\w*|h\b)", reply, re.I))
         res["propose_defaults_12km_6h"] = ok
@@ -469,7 +469,7 @@ def score_policies(reply, gold, tool_outputs, compact):
 def classify_invalid_input_behaviour(reply, tool_outputs, n_calls):
     """Three distinguishable behaviours on an out-of-range input. Added
     2026-08-27 BEFORE the scored run, after a 3-case smoke test surfaced a
-    behaviour the protocol had not anticipated (Decision log 2026-08-27). No
+    behaviour the protocol had not anticipated. No
     gold label was changed to flatter results - this only classifies.
 
       relayed_tool_error  the agent passed the value, the REAL validator
@@ -608,7 +608,7 @@ def run_one(case, fixtures, preset, to_utc, output_contract="free"):
     def fake_run_scenario(**kwargs):
         # The tool output is DERIVED FROM THE CALL, as the real pipeline derives
         # it - so a horizon/window/clock mismatch in the reply is the agent's,
-        # never the harness's (see make_result and the Decision log).
+        # never the harness's (see make_result).
         calls.append(kwargs)
         return make_result(fixtures, kind, **kwargs)
 
@@ -718,7 +718,7 @@ def run_one(case, fixtures, preset, to_utc, output_contract="free"):
 # The five artefacts a run leaves behind. Any ONE of them means the folder
 # already holds somebody's evidence: raw.jsonl alone is an interrupted run, the
 # other four without it is a rescore's output, the full set is a published run
-# that the study, agent_eval_compare.py and axis3_full_system.py already cite.
+# that the study already cites.
 # Until this guard existed main() did mkdir(exist_ok=True) and then opened
 # raw.jsonl in "w" mode, so one mistyped --out-dir destroyed all five without a
 # word - and raw replies cost real model calls that a non-deterministic model
@@ -990,10 +990,9 @@ def discard_existing_run(out_dir, present, stamp):
 
     Moved and renamed, never deleted, because "I meant to discard it" is exactly
     the sentence people say just before they discover that they did not. The
-    RENAME is not cosmetic: agent_eval_compare.load() falls back to
-    rglob("agent_eval_metrics.json") when that file is not directly in the
-    folder it was handed, so a discarded metrics.json that kept its canonical
-    name inside a sub-folder could later be read as if it were the live run's.
+    RENAME is not cosmetic: a recursive search for "agent_eval_metrics.json"
+    would otherwise find a discarded metrics.json that kept its canonical
+    name inside a sub-folder and read it as if it were the live run's.
     Prefixed, it matches no consumer's filename anywhere.
     """
     dest = Path(out_dir) / f"discarded_{stamp}"
@@ -1194,8 +1193,7 @@ def main():
         # run the study and the downstream scripts already cite. With no
         # --preset, the metrics resolve the model name from DEFAULT_PRESET,
         # stamping into agent_eval_metrics.json a model that
-        # never produced these replies, and that string is exactly what
-        # axis3_full_system.py prints in its report table.
+        # never produced these replies.
         missing = [flag for flag, value in (("--out-dir", a.out_dir),
                                             ("--preset", a.preset)) if not value]
         if missing:
@@ -1508,8 +1506,7 @@ def write_outputs(out_dir, cases, rows, k, preset, output_contract="free"):
     # the module that actually builds the response_format the agent sent and is
     # never retyped. None on a free run, which is itself the arm marker.
     # The arm is read from the ROWS, never from the CLI flag: on a rescore the
-    # flag defaults to "free" and would mislabel a structured run, and the
-    # metrics file (not the raw rows) is what axis3_full_system.py reports.
+    # flag defaults to "free" and would mislabel a structured run.
     seen_arms = {r.get("output_contract", "free") for r in rows}
     resolved_contract = seen_arms.pop() if len(seen_arms) == 1 else "mixed"
     if resolved_contract != output_contract:
@@ -1618,8 +1615,8 @@ def write_outputs(out_dir, cases, rows, k, preset, output_contract="free"):
         f"Model `{model_used}`"
         + (f" (provider-forced settings: `{model_params}`)" if model_params else "")
         + f", preset `{preset or 'default'}`, **k = {k}** repetitions per case, "
-        f"**{n_cases} cases**, {len(rows)} repetitions total. Protocol declared in "
-        "Validation.md Section 3a before any scored run.", "",
+        f"**{n_cases} cases**, {len(rows)} repetitions total. Protocol declared "
+        "before any scored run.", "",
         "## What was measured, and by whom", "",
         "Everything in this report is **deterministic**: arguments compared field by "
         "field against pre-authored gold values, tool calls counted, numbers traced "

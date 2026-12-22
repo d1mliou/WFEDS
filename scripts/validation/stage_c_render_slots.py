@@ -57,7 +57,7 @@ TEMPLATE_TRANSITION = "critical_transitions"
 TEMPLATE_FINAL = "final_state"
 TEMPLATE_STATUS = "status"
 
-# VERBATIM from section 2.2 of the pre-registration, byte-for-byte. The noun
+# Frozen wording, byte-for-byte. The noun
 # phrases are taken from the `_compact` field_meanings glosses (agent.py:221-230)
 # so a rendered sentence adds no semantics the free arms did not also receive in
 # every tool payload. Do not improve the Greek: the phrasing is the frozen

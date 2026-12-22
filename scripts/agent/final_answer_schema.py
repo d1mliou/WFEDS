@@ -9,8 +9,8 @@ ONE SOURCE OF TRUTH: this module defines the schema; the published artefact
 `scripts/validation/wfeds_final_answer_schema.json` is the same object serialised.
 `tests/agent/test_output_contract.py` asserts the two cannot drift.
 
-The rule-7 repair lives in `interpretation.description` (pre-registration 1.5,
-Option B): the number prohibition and the 2-4 bullet cap are scoped to the free
+The rule-7 repair lives in `interpretation.description`: the number prohibition
+and the 2-4 bullet cap are scoped to the free
 interpretation field, and the factual slots carry the numbers. The system prompt is
 NOT forked, so SYSTEM_PROMPT_SHA256 stays f005ab5e76d6 in both arms and the pre-tool
 call is identical, which is what keeps Stage A and Stage B out of the treatment.

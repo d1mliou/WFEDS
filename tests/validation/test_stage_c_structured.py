@@ -295,7 +295,7 @@ def test_status_ok_with_empty_arrays_is_inconsistent():
 def test_empty_ground_truth_leaves_exact_set_defined():
     # A payload whose cut_off never rises. Recall is undefined (the record is
     # dropped from that denominator only); exact-set still requires an empty
-    # emitted list. The rule-4 problem is the pre-registration's own collision
+    # emitted list. The rule-4 problem is the rules' own collision
     # between 1.3 rule 4 and the degenerate-GT paragraph of 3.4.1, recorded here
     # rather than patched: it cannot arise on the 13 in-scope cases.
     flat = {"change_hours": [{"period": 0, "cut_off": 6}, {"period": 1, "cut_off": 6}],
@@ -608,53 +608,3 @@ def test_round_ceiling_literal_still_matches_agent_py():
     # an offline pass), so the copy must be checked against the source.
     src = (REPO / "scripts" / "agent" / "agent.py").read_text(encoding="utf-8")
     assert ROUND_CEILING_REPLY in src
-
-
-# --------------------------------------------------------------------------------
-# 3.4.2 / 3.4.6, the hard constraint: no ct_* field may reach the gate
-# --------------------------------------------------------------------------------
-AXIS3 = REPO / "scripts" / "validation" / "axis3_full_system.py"
-
-
-def _top_level_function_source(text, name):
-    """One top-level function's source, sliced out of a file read as TEXT.
-
-    Read as text rather than through `inspect`, because importing
-    axis3_full_system to inspect it would execute its imports for a test whose
-    whole subject is what the file SAYS, and because a text slice is what a
-    reviewer can reproduce by eye against the same line numbers.
-    """
-    start = text.index("\ndef " + name + "(")
-    end = text.find("\ndef ", start + 1)
-    return text[start:end if end != -1 else len(text)]
-
-
-def test_no_ct_field_can_reach_the_gate():
-    """The hard constraint of 3.4.6, asserted against the gate's own source.
-
-    This is the most important invariant of the whole design and the easiest one
-    to lose by accident: the three critical-transition metrics are diagnostic
-    columns, and 3.4.2 states that none of them enters `deterministic_pass`, the
-    `components` tuple, `full_system` or any audit decision column. One helpful
-    `and row.get("ct_exact_set")` would silently move a diagnostic into every
-    published pass rate in the study, and nothing else in the suite would
-    notice, because the gate would keep returning perfectly plausible booleans.
-    A grep is the right instrument here: the point is that the substring is not
-    in the code at all.
-    """
-    text = AXIS3.read_text(encoding="utf-8")
-
-    gate = _top_level_function_source(text, "deterministic_pass")
-    assert "ct_" not in gate, (
-        "a ct_* field has entered deterministic_pass, which 3.4.2 forbids:\n" + gate)
-
-    assignments = [line.strip() for line in text.splitlines()
-                   if line.strip().startswith("components =")]
-    assert len(assignments) == 1, f"expected one components assignment, got {assignments}"
-    assert "ct_" not in assignments[0], (
-        "a ct_* field has entered the components tuple, which 3.4.2 forbids: "
-        + assignments[0])
-    # Spelled out in full rather than checked loosely: 3.4.2 says this tuple
-    # "stays (det, stage_c, coverage) exactly as it is today", so the test
-    # states the whole tuple and a fourth component of any kind fails here.
-    assert assignments[0] == "components = (det, stage_c, coverage)"

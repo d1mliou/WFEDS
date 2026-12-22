@@ -1,4 +1,4 @@
-"""Tests for the Axis-3 structured-output contract (pre-registration section 5.4).
+"""Tests for the Axis-3 structured-output contract.
 
 Two things are under test here and they fail for different reasons.
 
@@ -73,8 +73,8 @@ class _CallRecord:
 
     def __init__(self, kwargs):
         # `messages` is split out and shaped; everything else is kept verbatim,
-        # so `kwargs` is exactly the non-message surface the pre-registration
-        # compares between arms.
+        # so `kwargs` is exactly the non-message surface that is
+        # compared between arms.
         self.kwargs = {k: v for k, v in kwargs.items() if k != "messages"}
         self.messages = [_message_shape(m) for m in kwargs.get("messages", [])]
 
@@ -327,8 +327,8 @@ class TestFreePathUnchanged:
 # --------------------------------------------------------------------------------
 class TestSchemaArtefact:
     def test_schema_sha256_is_the_registered_fingerprint(self):
-        """The hash written into every structured run's provenance.json and
-        quoted in the pre-registration. It is what makes a stored run traceable
+        """The hash written into every structured run's provenance.json.
+        It is what makes a stored run traceable
         to the exact contract that produced it."""
         assert FINAL_ANSWER_SCHEMA_SHA256 == REGISTERED_SCHEMA_SHA256
 
