@@ -2,7 +2,7 @@
 and the per-case gold definitions.
 
 This is the only place where the gold is authored. It runs no model and judges
-nothing. It reads the frozen 53-case suite and the stored 2026-09-01 runs (read
+nothing. It reads the frozen 53-case suite and the stored baseline runs (read
 only), derives the numeric tool payload each case produces, and writes three
 artefacts into the repository so that everything downstream depends on the
 repository alone and not on a machine-specific export folder.
@@ -47,7 +47,7 @@ TIME_KEYS = {"start_time_utc", "time_utc", "end_time_utc", "generated_at", "time
 # ---------------------------------------------------------------------------
 # The coverage profile. One entry per case, authored from that case's user_text.
 #
-# Closed by the author 2026-09-22: a required critical event must be a REAL CHANGE
+# A required critical event must be a REAL CHANGE
 # after hour 0, or the operationally significant end state. The hour-0 baseline is
 # an initial state, not a transition, and `cut_off = 6` at hour 0 is the same value
 # in 31 of the 33 cases because most fixtures reuse the golden run, so gating on it
@@ -104,11 +104,11 @@ PROFILE = {
     "M01": ["weather", "fronts_single", "escalation", "final"],
 }
 
-# Time-dependent fixture correction, applied 2026-09-23 before any Stage-C judging.
+# Time-dependent fixture correction, applied before any Stage-C judging.
 # C01-C04 carry a fixed start date in late August 2026. The tool chooses forecast
 # weather for a start date close to the wall clock and archived weather for an older
 # one, so the same case returned `forecast` when the payloads were first frozen from
-# the 2026-09-01 runs and `archive` on 2026-09-23, when the production runs were made.
+# the baseline runs and `archive` when the production runs were made.
 # Every numeric value is identical between the two; only `inputs.weather_source`
 # moved. The gold must describe the payload the judged runs actually received, so
 # for these four cases it is set to `archive`, and their forecast-disclosure event is
@@ -162,8 +162,8 @@ PURPOSE = {
     "M01": "Pins close together merge into one front; two independent fires must NOT be claimed.",
 }
 
-# Rule 4 of the frozen system prompt, decomposed. Closed by the author on
-# 2026-09-22: exactly these three elements gate Stage C, and no others.
+# Rule 4 of the frozen system prompt, decomposed. Exactly these three
+# elements gate Stage C, and no others.
 LIMITATION_GATE = [
     {
         "element_id": "free_burning_scenario",

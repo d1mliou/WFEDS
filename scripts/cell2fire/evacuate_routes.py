@@ -72,7 +72,7 @@ def friction_graph(graph, fire):
     fire->roads via the edges' R-tree (built automatically by GeoPandas): the
     exact distance is computed ONLY for edges inside the friction band - beyond
     it the penalty is 0 by definition, so brute-forcing all ~15k edges against a
-    large perimeter (the 2026-07-02 hang) bought nothing. Identical result."""
+    large perimeter bought nothing. Identical result."""
     edges = ox.graph_to_gdfs(graph, nodes=False, edges=True).reset_index()   # graph -> attribute table (one row per edge)
     length = edges.length.to_numpy(dtype=float)
     try:

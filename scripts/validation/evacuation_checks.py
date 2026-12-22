@@ -1,5 +1,4 @@
-"""Axis 2: evacuation verification and plausibility. Protocol declared
-2026-08-27, revised the same day.
+"""Axis 2: evacuation verification and plausibility.
 
 Runs against an EXISTING scenario run's outputs (perimeters.geojson,
 timestep_evacuation.gpkg, timestep_summary.json) - no new simulation, no LLM
@@ -352,7 +351,7 @@ def write_report(run_dir, meta, checks, length_df, edges_series, route_delta,
         "",
         f"Run: `{meta['run_id']}` - {meta['n_periods']} hourly periods, "
         f"{meta['n_routes']} stored routes, {meta['n_atrisk_rows']} settlement-hour rows. "
-        "Protocol declared 2026-08-27. No new simulation, "
+        "No new simulation, "
         "no LLM call.",
         "",
         "## Why these checks are not circular",
@@ -398,7 +397,7 @@ def write_report(run_dir, meta, checks, length_df, edges_series, route_delta,
         "the path fragmented.",
         md_table(checks["c5"]),
         "",
-        "## Scenario-delta metrics (requested in review, 2026-08-04)",
+        "## Scenario-delta metrics",
         "",
         "These are **descriptive metrics, not pass/fail checks**.",
         "",

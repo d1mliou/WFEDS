@@ -1,7 +1,6 @@
 """Fire + evacuation TIMELINE DASHBOARD (custom HTML, from scratch).
 
-Third redesign (2026-07-02). The folium/TimestampedGeoJson approach was judged
-unreadable twice; this builds a self-contained HTML page (Leaflet from CDN + a
+Builds a self-contained HTML page (Leaflet from CDN + a
 hand-rolled panel & chart - no folium) designed around the question "what would
 someone need, hour by hour, to understand what is happening?":
   * MAP: the CURRENT state only - predicted fire (red), real fire so far

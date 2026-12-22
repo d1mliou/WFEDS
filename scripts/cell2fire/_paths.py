@@ -1,8 +1,7 @@
 """Resolve the WFEDS data directory in a machine-independent way.
 
-The project data lives in the repository's own ``data/`` folder (git-ignored)
-since 2026-11-27. Before that it lived in OneDrive so it synced across the two
-work computers; that location is kept as a fallback. An absolute path is NOT portable: the Windows user folder differs per
+The project data lives in the repository's own ``data/`` folder (git-ignored).
+A OneDrive location is kept as a fallback. An absolute path is NOT portable: the Windows user folder differs per
 machine, so a hard-coded
 ``C:/Users/<name>/...`` breaks on the other computer. OneDrive, however, exports
 its synced root as an environment variable on every machine where it is set up,

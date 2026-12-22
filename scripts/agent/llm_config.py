@@ -39,8 +39,8 @@ PRESETS = {
 }
 DEFAULT_PRESET = "gpt"
 
-# Sampling applies to EVERY preset. It was never set before 2026-09-01, so all
-# runs up to then used the provider default (1.0), a creative-writing setting
+# Sampling applies to EVERY preset. Left unset, a run uses the
+# provider default (1.0), a creative-writing setting
 # for a tool whose whole point is that two identical questions get the same
 # answer. Declared here rather than in code so it lands in each run's
 # agent_eval_metrics.json (model_params) and can be compared across runs.

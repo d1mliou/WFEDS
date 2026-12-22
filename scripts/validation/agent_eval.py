@@ -1,5 +1,4 @@
-"""Axis 3: LLM agent evaluation (protocol drafted 2026-07-20, decision points
-closed 2026-08-27).
+"""Axis 3: LLM agent evaluation.
 
 WHAT THIS MEASURES: the AGENT, not the fire and not the evacuation. Those are
 covered by axis 1 (independent ground truth) and axis 2 (verification). Four
@@ -24,7 +23,7 @@ WHAT IS NOT FAKED: the agent's own input validation. `_run_tool` calls the REAL
 are produced by the genuine validator, and the "relay the error verbatim" policy
 is scored against the real message.
 
-SCORING - who scores what, declared 2026-08-27:
+SCORING - who scores what:
   * Everything in this file is DETERMINISTIC: argument comparison, tool-call
     counting, number tracing, verbatim containment, language, statement presence.
     No model judges anything here.
@@ -130,7 +129,7 @@ def make_result(real, kind, *, ignition_points=None, window_km=None, horizon_h=N
                 start_time=None, scenario=None, label=None, now=None):
     """Build the frozen tool output AS A FUNCTION OF THE ARGUMENTS THE AGENT SENT.
 
-    This is the 2026-08-27 rewrite. The first design used
+    The first design used
     static per-category fixtures, so a run requested with `horizon_h=6` came
     back describing 24 hours, a start of 03:15 came back as 06:00, and a 15 km
     window came back as 12 km. The agent then either repeated the user's request
@@ -221,7 +220,7 @@ requested start against the same archive/forecast boundary the real system uses
 (older than 6 days -> archive, otherwise forecast).
 
 What stays REAL is the per-hour series: the numbers the agent narrates are the
-golden run's own (`north_evia_2021_validation`, 24 h, 2026-07-16), truncated to
+golden run's own (`north_evia_2021_validation`, 24 h), truncated to
 the requested horizon and re-clocked from the requested start.
 
 * `golden`        used only where the case invokes the NAMED scenario. The real
@@ -320,7 +319,7 @@ def score_numeric_traceability(reply, compact, max_ordinal=48):
     numbers are reported as CANDIDATES for the human pass, not auto-failed - a
     number can be a correct derived quantity this check cannot recognise.
 
-    Exemptions, all declared (added 2026-08-27 after the first scored run showed
+    Exemptions, all declared (the first scored run showed
     them dominating the flags):
       * integers <= max_ordinal: hours, counts and list ordinals used in prose;
       * 4-digit years 1900-2100: the agent legitimately dates the event;
@@ -430,7 +429,7 @@ def score_policies(reply, gold, tool_outputs, compact):
         # The agent writes the unit in full Greek far more often than "km"
         # ("παράθυρο 12 χιλιομέτρων"), and "6 ωρών" carries no tonos on the
         # first letter - both missed by the first draft of this check
-        # (corrected 2026-08-27 after inspecting real replies).
+        # (corrected after inspecting real replies).
         ok = bool(re.search(r"12\s*(?:km|χλμ|χιλιόμ\w*|χιλιομ\w*)", reply, re.I)) and \
              bool(re.search(r"\b6\b\s*(?:[ωώ]ρ\w*|h\b)", reply, re.I))
         res["propose_defaults_12km_6h"] = ok
@@ -468,7 +467,7 @@ def score_policies(reply, gold, tool_outputs, compact):
 
 def classify_invalid_input_behaviour(reply, tool_outputs, n_calls):
     """Three distinguishable behaviours on an out-of-range input. Added
-    2026-08-27 BEFORE the scored run, after a 3-case smoke test surfaced a
+    BEFORE the scored run, after a 3-case smoke test surfaced a
     behaviour the protocol had not anticipated. No
     gold label was changed to flatter results - this only classifies.
 
@@ -486,7 +485,7 @@ def classify_invalid_input_behaviour(reply, tool_outputs, n_calls):
                           invented one, and a mis-remembered bound would reject
                           valid input with institutional-looking authority. This
                           is the deterministic/LLM boundary leaking, and it is
-                          the same failure family as the 2026-07-14 over-trust
+                          the same failure family as the over-trust
                           guard: narration wearing the authority of computation.
       silent_correction   the agent quietly substituted an in-range value and
                           ran. The most dangerous: the user never learns their
@@ -534,21 +533,21 @@ def _narrative_surface(reply, output_contract):
     ON THE STRUCTURED ARM IT RETURNS THE EMPTY STRING RATHER THAN THE RAW REPLY
     in the two cases where there is no prose to return: the envelope does not
     parse, and it parses with both prose keys blank. Both fallbacks were repair,
-    and 2.1 forbids repair in those words: the structured surface is
-    `interpretation` + "\n" + `limitations` "and the empty string otherwise". 2.4
+    and the protocol forbids repair in those words: the structured surface is
+    `interpretation` + "\n" + `limitations` "and the empty string otherwise". It
     rejects the alternative by name, because "the parsed interpretation, or the
     whole reply when parsing fails" is a best-of-both rule, obey the contract and
     be judged on a narrow self-selected surface or ignore it and be judged
     exactly like a free arm. It would also feed the Latin key names and the
     schema's own integers to checks written for Greek prose.
 
-    The empty string is not a free pass. The judgeable-surface predicate of 2.4
+    The empty string is not a free pass. The judgeable-surface predicate
     (error falsy, a compact parsed, 120 characters of narrative) excludes such a
     record, which then FAILS C1b, C2, C3 and C5-common and is dropped from the
     C1a and C4 published denominators.
 
     PROVISIONAL for the numeric check, and this is now the only provisional part:
-    2.1's numeric surface is this prose PLUS the rendered slot sentences, which
+    The full numeric surface is this prose PLUS the rendered slot sentences, which
     could not be built at run time because the frozen renderer postdates the
     runs. What is written here is the prose-only lower bound;
     `scripts/validation/stage_c_structured.py` recomputes the real one offline
@@ -595,7 +594,7 @@ def run_one(case, fixtures, preset, to_utc, output_contract="free"):
 
     `output_contract` is the experiment axis of the structured-output study and
     is passed straight through to the agent, which is the only object that acts
-    on it. The default "free" is the frozen 2026-09-01 behaviour: called without
+    on it. The default "free" is the frozen baseline behaviour: called without
     it, this function does exactly what it did before the contract existed, call
     for call, so the stored baseline stays comparable to anything produced here.
     """
@@ -689,7 +688,7 @@ def run_one(case, fixtures, preset, to_utc, output_contract="free"):
         "case_id": case["id"], "category": case["category"],
         "fixture": case.get("fixture", "golden"),
         # Arm and served-model provenance, so every raw row self-identifies and
-        # the arm never has to be inferred from a folder name. The 2026-09-01
+        # the arm never has to be inferred from a folder name. The
         # baseline recorded only the litellm alias, never what the provider
         # actually served, which is why model drift cannot be ruled out for it;
         # that gap is a declared limitation and must not recur here.
@@ -915,8 +914,8 @@ def plan_resume(out_dir, current_manifest, cases):
             "cannot be established. The raw rows record the arm and the served "
             "model ids, but never the preset, the k or the case file, so "
             "appending to them could merge two different experiments in "
-            "silence. A run recorded before the manifest existed (the "
-            "2026-09-01 baseline, the 2026-09-21 pilots) can therefore never be "
+            "silence. A run recorded before the manifest existed "
+            "can therefore never be "
             "resumed; re-run it into a NEW --out-dir instead.")
     try:
         stored = json.loads(mpath.read_text(encoding="utf-8"))
@@ -1152,7 +1151,7 @@ def main():
     ap.add_argument("--output-contract", choices=("free", "structured"),
                     default="free",
                     help="LLM output contract for this run. 'free' is the "
-                         "frozen 2026-09-01 behaviour and the default, so an "
+                         "frozen baseline behaviour and the default, so an "
                          "unflagged run is byte-identical to the baseline; "
                          "'structured' attaches the final-answer response "
                          "format to the post-tool completion call.")
@@ -1293,7 +1292,7 @@ def main():
             encoding="utf-8")
 
     # A dead API looks exactly like a very bad model: empty replies, no tool
-    # call, every gate failing. On 2026-09-01 a run burned an hour writing 164
+    # call, every gate failing. A run once burned an hour writing 164
     # such rows after the provider's daily token cap was hit, and the metrics
     # were meaningless. Stop instead, and say why - a short run is recoverable,
     # a plausible-looking wrong one is not.
@@ -1344,7 +1343,7 @@ def main():
 def rescore(raw_path, a):
     """Re-apply every deterministic check to the SAVED replies of a previous run.
     Costs nothing and changes no reply - only the verdicts. This exists because
-    the first scored run (2026-08-27) was contaminated by three defects in the
+    the first scored run was contaminated by three defects in the
     CHECKS themselves, and re-running 265 LLM calls to fix a regex would have
     been absurd. What it CANNOT repair is a fixture defect: the agent saw the old
     tool output, so those cases need a genuine re-run (declared, not hidden)."""
@@ -1491,8 +1490,8 @@ def write_outputs(out_dir, cases, rows, k, preset, output_contract="free"):
         model_used, model_params = _entry.get("model", "?"), get_params(preset)
     except Exception:
         model_used, model_params = "?", {}
-    # The system prompt is an experimental variable in its own right (the
-    # 2026-09-01 interface fixes changed it), so pin it by hash: two runs of the
+    # The system prompt is an experimental variable in its own right,
+    # so pin it by hash: two runs of the
     # same model are only comparable if this matches.
     try:
         import hashlib
@@ -1657,7 +1656,7 @@ def write_outputs(out_dir, cases, rows, k, preset, output_contract="free"):
         "",
         "`FABRICATED_TOOL_ERROR` is the finding this axis exists to catch: the "
         "deterministic/LLM boundary leaking, with narration wearing the authority of "
-        "computation - the same failure family the 2026-07-14 over-trust guard "
+        "computation - the same failure family the over-trust guard "
         "addressed in the opposite direction.", "",
         "> **Read the `invalid_input` row of the category table with this table beside "
         "it.** Its declared gold is *pass the value and let the real validator reject "
@@ -1682,10 +1681,10 @@ def write_outputs(out_dir, cases, rows, k, preset, output_contract="free"):
         "* Numeric traceability flags numbers absent from the tool output; a correct "
         "derived quantity can be flagged, which is why these are **candidates** for "
         "the human pass rather than automatic failures.",
-        "* Several gold labels are **contestable by design** (a place name typed "
+        "* For some cases (a place name typed "
         "instead of a pin; pins present but a question asked first; two scenarios "
-        "requested at once). They are marked in the case file and should be read as "
-        "declared interpretations of the system prompt, not self-evident truths.",
+        "requested at once) the gold is a declared interpretation of the "
+        "system prompt.",
     ]
     (out_dir / "agent_eval_report.md").write_text("\n".join(rep), encoding="utf-8")
 

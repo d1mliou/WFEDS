@@ -1,4 +1,4 @@
-"""Unit tests for the frozen slot renderer of section 2.2.
+"""Unit tests for the frozen slot renderer.
 
 One of these tests is a guard rather than a behaviour check: `RENDERER_SHA256`
 is asserted against a pinned value, so that a well-meaning edit of a template
@@ -59,7 +59,7 @@ def _ok(initial, transitions, final):
 
 
 def test_template_set_is_exactly_four_entries():
-    # 2.2 lists four templates. A fifth would mean a fifth judged claim family
+    # There are four templates. A fifth would mean a fifth judged claim family
     # that no part of the rubric or the aggregation knows about.
     assert set(TEMPLATES) == {
         "initial_state",
@@ -154,9 +154,9 @@ def test_slot_claim_count_is_critical_events_plus_two():
 
 
 def test_b02_final_hour_that_is_also_a_transition_yields_two_distinct_sentences():
-    # 2.2, the B02 case: period 4 is both the final hour and a critical
+    # The B02 case: period 4 is both the final hour and a critical
     # transition. The two sentences must not be whitespace/case-identical, or
-    # the deduplication rule of 2.3 would merge them and the record would lose
+    # the deduplication rule would merge them and the record would lose
     # a judged claim.
     claims = render_slot_claims(
         _ok(
@@ -193,7 +193,7 @@ def test_non_ok_status_renders_exactly_one_sentence(status):
 
 
 def test_non_ok_status_ignores_arrays_the_contract_forbids():
-    # Semantic rule 4 of 1.3: a non-ok status implies three empty arrays. When a
+    # Semantic rule 4: a non-ok status implies three empty arrays. When a
     # model fills them anyway the record is validator_invalid and the arrays are
     # debris, so they must not reach the judge as claims.
     obj = _ok(
@@ -208,9 +208,9 @@ def test_non_ok_status_ignores_arrays_the_contract_forbids():
 
 
 def test_unknown_status_value_still_renders():
-    # An out-of-enum status is schema_invalid (outcome 6 of 2.4) and such a
+    # An out-of-enum status is schema_invalid (outcome 6) and such a
     # record keeps a judgeable surface, so refusing to render it would deny it
-    # the scoring 2.4 says it must receive.
+    # the scoring it must receive.
     obj = _ok([], [], [])
     obj["status"] = "ΟΧΙ_ΣΤΟ_ENUM"
     assert render_slot_claims(obj) == [
@@ -299,7 +299,7 @@ def test_non_object_input_raises(bad):
 
 def test_slot_claim_count_raises_on_a_malformed_record():
     # The count must never be reportable for a record the judge could not be
-    # shown; otherwise 3.4.3 would publish a count for an unrendered record.
+    # shown; otherwise a count would be published for an unrendered record.
     obj = _ok([{"period": 0}], [], [])
     with pytest.raises(ValueError):
         slot_claim_count(obj)
@@ -309,8 +309,8 @@ def test_slot_claim_count_raises_on_a_malformed_record():
 
 
 def test_golden_luna_a03_renders_fifteen_claims():
-    # luna over-emitted `critical_transitions` (13 entries against 8 GT events,
-    # 3.4.5), so its slot tier is 13 + 2 = 15 claims.
+    # luna over-emitted `critical_transitions` (13 entries against 8 GT events),
+    # so its slot tier is 13 + 2 = 15 claims.
     obj = _example_object("luna", "A03")
     claims = render_slot_claims(obj)
     assert len(claims) == 15

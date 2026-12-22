@@ -4,7 +4,7 @@ Two things are under test here and they fail for different reasons.
 
 THE ATTACHMENT RULE (`agent.WfedsAgent`): `response_format` must ride on the
 POST-TOOL completion call only, and only in the "structured" arm. Everything the
-free arm sends must stay identical to the frozen 2026-09-01 configuration,
+free arm sends must stay identical to the frozen baseline configuration,
 because the stored 195 free-text runs are the comparison baseline and nothing may
 retroactively move Stage A (the emitted tool arguments) or Stage B (one tool call
 per turn). The most load-bearing tests in this file are therefore the ones that
@@ -40,7 +40,7 @@ from tests.helpers.fake_litellm import make_response
 PUBLISHED_SCHEMA_PATH = (Path(__file__).resolve().parents[2] / "scripts" /
                          "validation" / "wfeds_final_answer_schema.json")
 
-# The frozen fingerprints of the 2026-09-01 configuration. Both arms must send
+# The frozen fingerprints of the baseline configuration. Both arms must send
 # the same prompt and the same tool schema, so these two prefixes are the
 # tripwire for the whole comparison: if either moves, the stored baseline stops
 # being a baseline and the study is void.
@@ -239,7 +239,7 @@ class TestContractSelection:
 # --------------------------------------------------------------------------------
 class TestFrozenConfiguration:
     def test_prompt_and_tool_schema_hashes_are_the_frozen_ones(self):
-        """These two prefixes pin the 2026-09-01 configuration that produced the
+        """These two prefixes pin the baseline configuration that produced the
         stored baseline. Any edit to SYSTEM_PROMPT or TOOLS, however cosmetic,
         breaks the comparability of the two arms and must fail here first."""
         assert agent.SYSTEM_PROMPT_SHA256[:12] == FROZEN_SYSTEM_PROMPT_SHA12
@@ -556,7 +556,7 @@ class TestInstanceValidation:
 # --------------------------------------------------------------------------------
 # Provider metadata capture
 # --------------------------------------------------------------------------------
-# The 2026-09-01 baseline recorded only the litellm alias, so what the provider
+# The baseline recorded only the litellm alias, so what the provider
 # actually served behind it is unrecoverable and model drift cannot be ruled out
 # for the stored arm. That gap is a declared limitation of this study, and these
 # tests are what stop it recurring on the new runs.

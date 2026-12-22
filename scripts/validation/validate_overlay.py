@@ -470,7 +470,7 @@ def publish_exports(run_dir, gis_dir):
     """Copy the whole validation set to
     DATA_DIR/Exports/<run_id>/validation/1a_viirs/ (the same per-run
     deliverable convention as the web bundles; the sibling 1b_perimeter/
-    holds the perimeter-convergence diagnostic's set - separated 2026-07-20
+    holds the perimeter-convergence diagnostic's set - separated
     so the two pillars' deliverables never mix in one flat folder)."""
     import shutil
     dest = DATA_DIR / "Exports" / run_dir.name / "validation" / "1a_viirs"

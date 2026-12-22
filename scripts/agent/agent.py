@@ -30,7 +30,7 @@ from final_answer_schema import (FINAL_ANSWER_RESPONSE_FORMAT,  # noqa: E402
 # Output contract = the EXPERIMENT axis of the Axis-3 structured-output study,
 # deliberately separate from the model preset (llm_config.PRESETS), because a
 # preset is never repointed once a scored run is published under it.
-#   "free"       the frozen 2026-09-01 behaviour: prompt-guided free Greek text.
+#   "free"       the baseline behaviour: prompt-guided free Greek text.
 #   "structured" the same prompt and tools, plus a response_format contract on
 #                the POST-TOOL call only (see chat()).
 OUTPUT_CONTRACTS = ("free", "structured")
@@ -140,7 +140,7 @@ TOOLS_SCHEMA_SHA256 = hashlib.sha256(
 def _response_meta(resp, contract_attached):
     """Every scrap of provider metadata a completion carries, per call.
 
-    The 2026-09-01 runs recorded only the litellm ALIAS ("openai/gpt-5.6-luna"),
+    The baseline runs recorded only the litellm ALIAS ("openai/gpt-5.6-luna"),
     never what the provider actually served, so the model version behind the
     published baseline is unrecoverable and model drift cannot be ruled out for
     it. That gap is a declared limitation of this study; it must not recur, so
@@ -265,7 +265,7 @@ def _compact(result):
         "run_id": result["run_id"],
         # Without this legend the columns are bare English tokens in an
         # otherwise Greek exchange, and `cut_off` reads as "cut-off roads".
-        # Evaluation 2026-08/09 showed that to be the single commonest error:
+        # The evaluation showed that to be the single commonest error:
         # settlements narrated as road segments.
         "field_meanings": {
             "at_risk": "ΟΙΚΙΣΜΟΙ σε κίνδυνο (= routed + cut_off + impacted)",
@@ -301,7 +301,7 @@ class WfedsAgent:
         self.preset = preset or os.environ.get("WFEDS_LLM_PRESET", DEFAULT_PRESET)
         # Experiment axis, INDEPENDENT of the model preset (a preset is never
         # repointed once a scored run is published under it). "free" is the
-        # frozen 2026-09-01 behaviour and must stay byte-identical to it.
+        # frozen baseline behaviour and must stay byte-identical to it.
         self.output_contract = output_contract
         self.messages = [{"role": "system", "content": SYSTEM_PROMPT}]
         self._turn_runs = []      # runs triggered by the CURRENT chat turn

@@ -121,7 +121,7 @@ patch-version float noise), exact-count fields must match exactly. Tier 2
 (full golden): repeat with `--scenario north_evia_2021` (historical ERA5 =
 stable inputs; ~15 min per side).
 
-**Status 2026-07-15 - BOTH tiers PASSED.**
+**Status - BOTH tiers PASSED.**
 - Tier 1 smoke (1 pin, 6 km / 2 h): every grid + every summary field
   byte-identical, zero float drift.
 - Tier 2 golden (`north_evia_2021`, full 24 h): all 50 grids byte-identical.

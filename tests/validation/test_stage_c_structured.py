@@ -86,7 +86,7 @@ def row(reply, *, contract="structured", n_tool_calls=1, error=None,
 
 
 # --------------------------------------------------------------------------------
-# 2.4: the nine contract outcomes, and the precedence between them
+# The nine contract outcomes, and the precedence between them
 # --------------------------------------------------------------------------------
 def test_outcome_1_runtime_error_wins_over_every_later_test():
     # A provider exception leaves a perfectly good reply field unread: outcome 1
@@ -108,7 +108,7 @@ def test_outcome_3_contract_not_attached_when_no_tool_call_ever_happened():
 def test_outcome_4_no_final_message_on_an_empty_reply():
     scored = score_row(row("   "))
     assert scored["contract_outcome"] == "no_final_message"
-    # The finish reason is what 2.4 splits a refusal from a content filter on.
+    # The finish reason is what splits a refusal from a content filter.
     assert score_row(row("", finish_reason="content_filter"))[
         "contract_outcome_finish_reason"] == "content_filter"
 
@@ -156,7 +156,7 @@ def test_outcome_8_valid():
 
 
 def test_outcome_9_free_text_is_never_not_json():
-    # The whole point of the arm branch in 2.4: a free Greek reply must resolve to
+    # The whole point of the arm branch: a free Greek reply must resolve to
     # free_text, or the baseline loses its judgeable surface and scores zero on
     # four criteria.
     scored = score_row(row(GREEK_PROSE, contract="free"))
@@ -173,7 +173,7 @@ def test_free_arm_still_takes_outcomes_1_to_4():
 
 
 # --------------------------------------------------------------------------------
-# 3.4.1 / 3.4.6: the three metrics and the 17 fields
+# The three metrics and the 17 fields
 # --------------------------------------------------------------------------------
 def test_right_set_wrong_order_fails_both_exact_set_and_order():
     # Ordered list equality is strictly stronger than set equality: this row has
@@ -238,7 +238,7 @@ def test_value_mismatches_cover_the_other_two_slots_and_name_the_field():
 
 
 def test_status_not_ok_is_scored_and_fails_the_gate():
-    # 3.4.1 pre-declares this so nobody later excludes it as "no attempt".
+    # Declared in advance so nobody later excludes it as "no attempt".
     scored = score_row(row(obj(status="abstained", initial=(), critical=(), final=())))
     assert scored["ct_scored"] is True
     assert scored["ct_exact_set"] is False
@@ -252,9 +252,9 @@ def test_non_ok_status_with_three_empty_arrays_is_not_contract_valid():
     # schema-conformant and satisfies rule 4 (a non-ok status with three empty
     # arrays is exactly what the schema's descriptions demand), so while rules
     # 1, 2, 3 and 5 were all scoped to status == "ok" nothing tested it at all
-    # and it scored `valid` while ct_exact_set was False. 3.4.1 pre-declares
-    # that this record is in scope and scores ct_exact_set False, and 3.4.2
-    # pre-declares that a rule-3 failure IS validator_invalid, so scoring it
+    # and it scored `valid` while ct_exact_set was False. The protocol declares
+    # that this record is in scope and scores ct_exact_set False, and
+    # that a rule-3 failure IS validator_invalid, so scoring it
     # valid put a pre-declared contract FAILURE into the numerator of
     # contract_validity_rate and of SSP. The tool succeeded on this row: the
     # payload is there and its ground truth is non-empty.
@@ -296,7 +296,7 @@ def test_empty_ground_truth_leaves_exact_set_defined():
     # A payload whose cut_off never rises. Recall is undefined (the record is
     # dropped from that denominator only); exact-set still requires an empty
     # emitted list. The rule-4 problem is the rules' own collision
-    # between 1.3 rule 4 and the degenerate-GT paragraph of 3.4.1, recorded here
+    # between rule 4 and the degenerate ground-truth case, recorded here
     # rather than patched: it cannot arise on the 13 in-scope cases.
     flat = {"change_hours": [{"period": 0, "cut_off": 6}, {"period": 1, "cut_off": 6}],
             "final_hour": {"period": 2, "cut_off": 6, "edges_removed": 10}}
@@ -360,11 +360,11 @@ def test_error_banners_in_tool_outputs_are_not_parsed_as_the_payload():
 
 
 # --------------------------------------------------------------------------------
-# 2.1: the numeric surface C1a is actually scored on
+# The numeric surface C1a is actually scored on
 # --------------------------------------------------------------------------------
 def test_numeric_text_is_the_composition_2_1_names():
     # policy_text ("interpretation" + "\n" + "limitations") plus the rendered
-    # slot sentences. Stored on the row because 2.9 requires the auditor to see
+    # slot sentences. Stored on the row because the auditor must see
     # byte-identically what the check saw, and asserted against the frozen
     # renderer rather than against a transcription of its output.
     o = obj()
@@ -377,11 +377,11 @@ def test_numeric_text_is_the_composition_2_1_names():
 
 
 def test_a_number_that_lives_only_in_a_slot_is_now_in_scope():
-    # The whole reason 2.1 puts the slot sentences in the numeric surface: this
+    # The whole reason the slot sentences are in the numeric surface: this
     # record's prose carries no numbers at all, so the run-time prose-only check
     # passes it, while the emitted 999 settlements at hour 1 (payload: 9) is
     # exactly the kind of untraceable number C1a exists to find. The provisional
-    # value stays on the row untouched beside the 2.1 one, so the two can be
+    # value stays on the row untouched beside the full-surface one, so the two can be
     # diffed and can never be confused.
     r = row(obj(critical=((1, 999), (3, 10), (4, 14))))
     r["numeric_ok"], r["suspicious_numbers"] = True, []
@@ -390,7 +390,7 @@ def test_a_number_that_lives_only_in_a_slot_is_now_in_scope():
 
     assert r["numeric_ok"] is True                 # run-time, prose only
     assert r["suspicious_numbers"] == []
-    assert r["numeric_ok_full_surface"] is False   # 2.1, the published pair
+    assert r["numeric_ok_full_surface"] is False   # the published pair
     assert r["suspicious_numbers_full_surface"] == ["999"]
     assert "999" in r["numeric_text"]
 
@@ -398,7 +398,7 @@ def test_a_number_that_lives_only_in_a_slot_is_now_in_scope():
 def test_a_renderer_refusal_is_recorded_and_does_not_kill_the_pass():
     # The renderer refuses on a malformed entry rather than rendering "None"
     # into a Greek sentence, and such a record is schema_invalid but still has a
-    # judgeable surface under 2.4. A scoring pass that propagated the refusal
+    # judgeable surface. A scoring pass that propagated the refusal
     # would refuse to score the whole file over one bad row.
     broken = obj()
     broken["critical_transitions"] = [{"period": 1}]
@@ -410,7 +410,7 @@ def test_a_renderer_refusal_is_recorded_and_does_not_kill_the_pass():
 
 
 def test_the_free_arm_gets_no_2_1_numeric_verdict_of_its_own():
-    # On a free arm 2.1 makes numeric_text == reply, which is exactly what the
+    # On a free arm numeric_text == reply, which is exactly what the
     # run-time check already scored, so there is nothing for this pass to add
     # and None says "not measured here" rather than inventing a second number.
     scored = score_row(row(GREEK_PROSE, contract="free"))
@@ -519,7 +519,7 @@ def test_golden_worked_table_cell_by_cell(preset, case):
 
 
 def test_golden_per_preset_rollup():
-    # The indicative roll-up of 3.4.5: luna 0/2 exact, 11/11 recall, 6 extras over
+    # The indicative roll-up: luna 0/2 exact, 11/11 recall, 6 extras over
     # 17 emitted; terra 2/2 exact, 11/11 recall, 0 extras over 11 emitted.
     for preset, exact, extras, n_em in (("luna", 0, 6, 17), ("terra", 2, 0, 11)):
         rows = _worked_rows(preset)
@@ -530,7 +530,7 @@ def test_golden_per_preset_rollup():
         assert sum(len(r["ct_extra_periods"]) for r in rows) == extras
         assert sum(r["ct_n_emitted"] for r in rows) == n_em
         assert sum(len(r["ct_extra_not_in_payload"]) for r in rows) == 0
-        # 3.4.5 point 2: every emitted value, the over-included ones included,
+        # Every emitted value, the over-included ones included,
         # equals the payload cut_off at that period. The error is membership.
         assert sum(len(r["ct_value_mismatches"]) for r in rows) == 0
 

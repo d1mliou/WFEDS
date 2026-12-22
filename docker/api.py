@@ -245,7 +245,7 @@ def _all_points(session):
 @app.post("/api/pins")
 async def post_pin(body: PinIn, request: Request, response: Response):
     """Register a fire-observation pin; disclose the geometry AT PIN TIME
-    (one front vs N separate fires) - the 2026-07-10 field-test lesson."""
+    (one front vs N separate fires)."""
     from build_cell2fire_instance import VIIRS_PIXEL_M, WINDOW_KM_MAX  # lazy, heavy deps
 
     session = _session(request, response)
@@ -464,8 +464,8 @@ async def get_file(run_id: str, filename: str):
 # server startup remains instant.
 _layer_cache: dict = {}
 
-# SVM 5-class fuel -> display RGBA. No prior convention exists (the old folium
-# fuel overlay was removed 2026-07-03); a muted green flammability ramp,
+# SVM 5-class fuel -> display RGBA. No prior convention exists; a muted green
+# flammability ramp,
 # non-forest nearly neutral, nodata (7) fully transparent. Keep in sync with
 # the legend hexes in web/app.js.
 _FUEL_RGBA = {

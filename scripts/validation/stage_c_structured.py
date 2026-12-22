@@ -29,7 +29,7 @@ carries fields `_compact` strips and is therefore not what the model saw.
 WHAT THIS MODULE DELIBERATELY DOES NOT DO.
 
 * It computes no rates into the row. Every published rate is a sum over rows
-  divided by a denominator named in 3.4.1 and 3.4.3, so the denominator stays
+  divided by a declared denominator, so the denominator stays
   visible in the aggregation instead of being baked into a per-row number.
 * It writes no `judgeable_surface` field. That predicate is arm-neutral and is
   not computed here; on a free arm
@@ -38,26 +38,26 @@ WHAT THIS MODULE DELIBERATELY DOES NOT DO.
   `contract_outcome` written here is the recorded reason for a verdict, never an
   input to one.
 * No `ct_*` field may enter `deterministic_pass`, the `components` tuple,
-  `full_system`, or any audit decision column (3.4.6, hard constraint). They are
+  `full_system`, or any audit decision column (hard constraint). They are
   diagnostic columns and nothing else.
 
-FIELDS WRITTEN BEYOND THE 17 OF 3.4.6, and why each one is here:
+FIELDS WRITTEN BEYOND THE 17 ct_* FIELDS, and why each one is here:
 
-* `contract_outcome`          the taxonomy of 2.4, required by 3.4.1's scope rule.
+* `contract_outcome`          the outcome taxonomy, required by the scope rule.
 * `contract_outcome_finish_reason`  the provider's finish reason for the final
-  call, which 2.4 requires for two splits it cannot otherwise make: `not_json`
+  call, which the taxonomy requires for two splits it cannot otherwise make: `not_json`
   truncation ("length") against ignored contract ("stop"), and a provider content
   filter (excluded from the schema-validity denominator) against a model refusal
   (counted invalid). It is read from `provider_meta` when present.
-* `contract_problems`         which of the five semantic rules of 1.3 failed.
+* `contract_problems`         which of the five semantic rules failed.
   Without it `validator_invalid` is a verdict with no stated reason.
 * `schema_conformant`, `schema_errors`, `status_consistent`  named explicitly in
-  the builder brief; `status_consistent` is semantic rule 4 of 1.3.
+  the builder brief; `status_consistent` is semantic rule 4.
 * `numeric_text`, `slot_claims`, `slot_claims_error`, `numeric_ok_full_surface`,
-  `suspicious_numbers_full_surface`  the numeric surface of 2.1 and its verdict.
+  `suspicious_numbers_full_surface`  the numeric surface and its verdict.
   See THE TWO NUMERIC VERDICTS below.
 
-THE TWO NUMERIC VERDICTS, and which one is published. Section 2.1 defines the
+THE TWO NUMERIC VERDICTS, and which one is published. The protocol defines the
 surface C1a numeric traceability is scored on as `numeric_text` = `policy_text`
 plus the rendered slot sentences, so the model's slot values face the same check
 the free arms' narrated numbers face. `agent_eval.py` cannot compute that at run
@@ -69,14 +69,14 @@ beside it, never over it:
 * `numeric_ok` / `suspicious_numbers`   run-time, prose only, PROVISIONAL. Kept
   byte-for-byte so a stored row is never silently re-written, and so the two can
   be diffed to show what the slot tier added.
-* `numeric_ok_full_surface` / `suspicious_numbers_full_surface`   the 2.1
+* `numeric_ok_full_surface` / `suspicious_numbers_full_surface`   the full
   surface. **This is the pair the published C1a figure uses.** Both are None /
   empty on any row with no parsed object and on every free-arm row, because on a
-  free arm 2.1 makes `numeric_text == reply`, which is exactly what the run-time
-  check already scored: there `numeric_ok` IS the 2.1 value and recomputing it
+  free arm `numeric_text == reply`, which is exactly what the run-time
+  check already scored: there `numeric_ok` IS the full-surface value and recomputing it
   here could only introduce drift.
 * `numeric_text` and `slot_claims`   the surface itself and the sentences it was
-  built from, stored because 2.9 requires the auditor to see byte-identically
+  built from, stored because the auditor must see byte-identically
   what the judge saw. `slot_claims_error` is the renderer's refusal message on a
   malformed record (the renderer never repairs), empty otherwise.
 """
@@ -92,7 +92,7 @@ from pathlib import Path
 
 _HERE = Path(__file__).resolve().parent
 
-# The frozen renderer of 2.2. Imported, never reimplemented: the sentences this
+# The frozen renderer. Imported, never reimplemented: the sentences this
 # pass scores numbers on must be the SAME sentences the judge is shown, or the
 # numeric verdict and the claim labels would be computed on two different texts.
 # Both spellings are needed because this file is imported as
@@ -115,14 +115,14 @@ SLOT_INITIAL = "initial_state"
 SLOT_CRITICAL = "critical_transitions"
 SLOT_FINAL = "final_state"
 
-# Outcomes that never reach a validity denominator: 1 to 3 of 2.4 are provider or
+# Outcomes that never reach a validity denominator: 1 to 3 are provider or
 # harness events, or a contract that was never sent, so neither rate can be
 # computed on them. `no_final_message` is split by finish reason at use site.
 _NOT_A_MODEL_OUTPUT = ("runtime_error", "round_ceiling", "contract_not_attached")
 # Schema-conformant outcomes: the numerator of json_schema_validity_rate.
 _SCHEMA_OK_OUTCOMES = ("validator_invalid", "valid")
 
-# The paragraph 3.4.3 mandates beside the decomposition table. Printed verbatim so
+# The paragraph printed beside the decomposition table. Printed verbatim so
 # that a reader of the summary cannot receive the two diagnostic metrics without
 # the sentence that says what they are not.
 _DECOMPOSITION_CAVEAT = (
@@ -180,9 +180,9 @@ def _agent_eval():
 
 
 def numeric_text_of(reply, obj):
-    """The `numeric_text` surface of 2.1 for one parsed structured reply.
+    """The `numeric_text` surface for one parsed structured reply.
 
-    2.1: `numeric_text` is `policy_text` plus the rendered slot sentences, where
+    `numeric_text` is `policy_text` plus the rendered slot sentences, where
     `policy_text` on this arm is the narrative surface (`interpretation` + "\n" +
     `limitations`). The narrative half comes from `agent_eval._narrative_surface`
     rather than from a second implementation here, so the surface C1a is scored
@@ -191,7 +191,7 @@ def numeric_text_of(reply, obj):
     Returns `(numeric_text, slot_claims, slot_claims_error)`. A renderer refusal
     is caught and reported rather than raised: the renderer refuses on malformed
     records by design (it never repairs), those records are `schema_invalid` and
-    still carry a judgeable surface under 2.4, and a scoring pass that died on
+    still carry a judgeable surface, and a scoring pass that died on
     one of them would refuse to score the whole file.
     """
     narrative = _agent_eval()._narrative_surface(reply, "structured")
@@ -200,7 +200,7 @@ def numeric_text_of(reply, obj):
         claims = render_slot_claims(obj)
     except ValueError as e:
         error = str(e)
-    # Literally the composition 2.1 names: the narrative surface, one newline,
+    # The composition as defined: the narrative surface, one newline,
     # then the claims joined by newlines. The separator is written even when
     # there are no claims, so the string is a function of the record alone and
     # an auditor can rebuild it byte for byte.
@@ -248,7 +248,7 @@ def parse_compact(tool_outputs):
 def parse_reply_object(reply):
     """The reply parsed as a JSON object, or None. No repair of any kind: no
     fenced-block extraction, no bracket balancing, no trailing-comma tolerance.
-    2.4 calls all three repair, and repair would hand the structured arm a second
+    All three are repair, and repair would hand the structured arm a second
     chance the free arm never gets."""
     try:
         obj = json.loads(reply)
@@ -260,7 +260,7 @@ def parse_reply_object(reply):
 def finish_reason_of(row):
     """The provider's finish reason for the FINAL completion call.
 
-    2.4 needs it for two splits. The stored pilot rows predate the row-level
+    The taxonomy needs it for two splits. The stored pilot rows predate the row-level
     capture of edits A7/B3, so fall back to the last `provider_meta` entry, which
     is the post-tool call and therefore the one that carried the contract. Returns
     "" when the row cannot say, which is the honest value: an unknown finish
@@ -278,7 +278,7 @@ def finish_reason_of(row):
 
 
 # --------------------------------------------------------------------------------
-# the five semantic rules of 1.3
+# the five semantic rules
 # --------------------------------------------------------------------------------
 def _payload_cut_off(compact, period):
     """`cut_off` of the `change_hours` row at `period`, or None when the payload
@@ -292,7 +292,7 @@ def _payload_cut_off(compact, period):
 
 def _payload_periods(compact):
     """Every `period` present in `change_hours`, as a set. This is the membership
-    test that splits over-inclusion into redundancy and fabrication (3.4.1)."""
+    test that splits over-inclusion into redundancy and fabrication."""
     return {r.get("period") for r in (compact or {}).get("change_hours", []) or []}
 
 
@@ -318,10 +318,10 @@ def _entry_periods(entries):
 
 
 def value_mismatches(obj, compact):
-    """The slot-vs-payload equality diagnostic (semantic rule 5 of 1.3, field
-    `ct_value_mismatches` of 3.4.6), over all three factual slots.
+    """The slot-vs-payload equality diagnostic (semantic rule 5, field
+    `ct_value_mismatches`), over all three factual slots.
 
-    3.4.6 specifies `{"period", "emitted", "payload"}` per mismatching
+    The base record is `{"period", "emitted", "payload"}` per mismatching
     `critical_transitions` entry. Two keys are added and neither changes the
     diagnostic: `slot`, so the three arrays stay distinguishable in one list, and
     `field`, because `final_state` carries two integers and a mismatch dict with
@@ -360,7 +360,7 @@ def value_mismatches(obj, compact):
 
 
 def semantic_problems(obj, compact, gt, mismatches):
-    """The five structural rules of 1.3. Returns a list of short strings; empty
+    """The five structural rules. Returns a list of short strings; empty
     means the contract was honoured and the row is `valid`.
 
     Rules 1, 2 and 5 are scoped to `status == "ok"`. That scoping is forced by
@@ -372,9 +372,9 @@ def semantic_problems(obj, compact, gt, mismatches):
     was scoped until an adversarial review showed what that costs: a
     schema-conformant `{"status": "abstained"}` row with three empty arrays, on a
     case whose tool SUCCEEDED, satisfies rule 4, so a scoped rule 3 never runs and
-    the row scores `valid` while `ct_exact_set` is False. 3.4.1 pre-declares that
-    exactly such a record is in scope and scores `ct_exact_set = False`, and 3.4.2
-    pre-declares that a rule-3 failure IS `validator_invalid`; leaving it scoped
+    the row scores `valid` while `ct_exact_set` is False. The protocol declares that
+    exactly such a record is in scope and scores `ct_exact_set = False`, and
+    that a rule-3 failure IS `validator_invalid`; leaving it scoped
     would therefore put a pre-declared contract FAILURE into the numerator of
     `contract_validity_rate` and of SSP. Rule 3 asks whether the emitted period
     list equals the ground truth, and that question is well posed at any status:
@@ -404,8 +404,8 @@ def semantic_problems(obj, compact, gt, mismatches):
                                 (SLOT_FINAL, final)) if not v]
         if empty:
             # NOTE the one collision between the rules: with a degenerate GT
-            # (n_gt == 0, 3.4.1) rule 3 demands an EMPTY critical_transitions while
-            # this rule demands a non-empty one. 1.3 is followed literally here and
+            # (n_gt == 0) rule 3 demands an EMPTY critical_transitions while
+            # this rule demands a non-empty one. The rules are followed literally here and
             # the collision is recorded rather than patched, because patching it
             # would change a scoring rule after the runs.
             # It cannot occur on the 13 in-scope cases: the frozen fixture always
@@ -449,15 +449,15 @@ def status_is_consistent(obj):
 
 
 # --------------------------------------------------------------------------------
-# the nine contract outcomes (2.4) and the 17 ct_* fields (3.4.6)
+# the nine contract outcomes and the 17 ct_* fields
 # --------------------------------------------------------------------------------
 def ct_fields(emitted, gt, compact, scored, reason):
-    """The 17 fields of 3.4.6, computed mechanically from the emitted period list.
+    """The 17 fields, computed mechanically from the emitted period list.
 
     CRITICAL for anyone aggregating: on a row with `ct_scored == False` every
     field below is still the mechanical value of its formula on an EMPTY emitted
     list, so `ct_exact_set` reads False and `ct_missing_periods` reads the whole
-    ground truth. Those are not measurements. Every denominator of 3.4.1 and 3.4.3
+    ground truth. Those are not measurements. Every denominator
     is over `ct_scored` records, and an aggregation that sums a `ct_*` column
     without filtering on `ct_scored` first is wrong.
     """
@@ -494,7 +494,7 @@ def ct_fields(emitted, gt, compact, scored, reason):
         "ct_emitted_periods": emitted,
         "ct_n_emitted": len(emitted),
         # DISTINCT ground-truth periods present in the emitted SET, so an emitted
-        # duplicate can never manufacture a second match (3.4.1, metric 2).
+        # duplicate can never manufacture a second match (metric 2).
         "ct_matched": len(gt_set & set(emitted)),
         "ct_missing_periods": [p for p in gt if p not in set(emitted)],
         "ct_extra_periods": extras,
@@ -504,7 +504,7 @@ def ct_fields(emitted, gt, compact, scored, reason):
         "ct_order_ok": all(a <= b for a, b in zip(seq, seq[1:])),
         # ORDERED list equality, strictly stronger than set equality. The word
         # "set" in the metric's name is shorthand and this line is the operative
-        # test (3.4.1, metric 1).
+        # test (metric 1).
         "ct_exact_set": emitted == gt,
         "ct_no_omission": not [p for p in gt if p not in set(emitted)],
         "ct_over_inclusive": bool(extras),
@@ -517,11 +517,11 @@ def score_row(row):
 
     Pure: it reads the row and returns new keys, so a test can drive it with a
     synthetic dict and the CLI can apply it to a file. The outcome cascade below
-    is the precedence order of 2.4 and its order is load-bearing, in particular
+    is the precedence order and its order is load-bearing, in particular
     that the free arm is resolved to `free_text` AFTER outcomes 1 to 4 and BEFORE
     outcomes 5 to 8. Without that step a free Greek reply resolves to `not_json`,
     loses its judgeable surface and scores the whole baseline zero on four
-    criteria, which is the failure 2.4 exists to forbid.
+    criteria, which is the failure the taxonomy exists to forbid.
     """
     reply = row.get("reply") or ""
     structured = (row.get("output_contract") or "free") == "structured"
@@ -569,7 +569,7 @@ def score_row(row):
                 problems = semantic_problems(obj, compact, gt, mismatches)
                 outcome = "validator_invalid" if problems else "valid"
 
-    # Scope predicate of 3.4.1: valid, validator_invalid, or schema_invalid with a
+    # Scope predicate: valid, validator_invalid, or schema_invalid with a
     # well-formed critical_transitions array. "Well formed" is read as "yields an
     # emitted period list at all": an array whose entries are not objects with an
     # integer period cannot produce EM, and a metric computed on a list that could
@@ -579,7 +579,7 @@ def score_row(row):
     scored = outcome in ("valid", "validator_invalid") or (
         outcome == "schema_invalid" and emitted is not None)
 
-    # The 2.1 numeric surface and its verdict, on every structured row that
+    # The full numeric surface and its verdict, on every structured row that
     # parsed. Computed here rather than at run time because the frozen renderer
     # postdates the runs; see THE TWO NUMERIC VERDICTS in the module docstring
     # for which of the two pairs the published C1a figure uses.
@@ -624,11 +624,11 @@ def score_rows(rows):
 
 
 # --------------------------------------------------------------------------------
-# summary, in the shape 3.4.3 mandates
+# summary
 # --------------------------------------------------------------------------------
 def _rate(num, den, places=3):
-    """A rate is never printed without its two raw counts. 3.4.3 requires the
-    denominator inside the cell, and an n/0 must read as undefined rather than as
+    """A rate is never printed without its two raw counts. The
+    denominator goes inside the cell, and an n/0 must read as undefined rather than as
     a zero that a reader could mistake for a measured zero."""
     if not den:
         return f"{num}/{den} = n/a"
@@ -637,7 +637,7 @@ def _rate(num, den, places=3):
 
 def summarize(rows, label=""):
     """The per-file summary: rows, the contract-outcome distribution, the two
-    validity rates, and the decomposition table of 3.4.3 at record and event
+    validity rates, and the decomposition table at record and event
     level with every denominator shown."""
     lines = [f"{label}" if label else "raw.jsonl"]
     arms = sorted({r.get("output_contract") or "free" for r in rows})
@@ -649,7 +649,7 @@ def summarize(rows, label=""):
     for name, n in sorted(dist.items(), key=lambda kv: (-kv[1], kv[0])):
         lines.append(f"    {name:<24}{n}")
 
-    # Validity denominators, 2.4: outcomes 1 to 3 carry no model output or no
+    # Validity denominators: outcomes 1 to 3 carry no model output or no
     # contract, and a content-filtered empty reply is a provider event. All four
     # are excluded and their count is printed beside the rates, never folded in.
     structured = [r for r in rows if (r.get("output_contract") or "free") == "structured"]
@@ -707,7 +707,7 @@ def summarize(rows, label=""):
                  f"   (ct_scored records)")
 
     # The value diagnostic is reported per slot and never pooled with the three
-    # metrics: 3.4.5's "28 of 28" counts critical_transitions entries only, so the
+    # metrics: the worked example's "28 of 28" counts critical_transitions entries only, so the
     # critical line keeps that denominator and the other two slots stand apart.
     by_slot = Counter(m["slot"] for r in rows for m in (r.get("ct_value_mismatches") or []))
     lines.append(f"    ct_value_mismatches         "
@@ -720,7 +720,7 @@ def summarize(rows, label=""):
 
 
 def per_row_lines(rows):
-    """One line per record in the column order of the 3.4.5 worked table, so the
+    """One line per record in the column order of the worked table, so the
     table can be checked cell by cell against a scored file."""
     out = [f"  {'record':<16}{'GT':<28}{'n_gt':>5}{'emitted':>44}{'n_em':>6}"
            f"{'exact':>7}{'match':>6}{'extras':>18}{'in/not':>8}{'ordvio':>8}{'dup':>5}{'vmm':>6}"]
@@ -807,7 +807,7 @@ def main(argv=None):
     ap.add_argument("--out", default=None,
                     help="write the scored rows to this file (one input only)")
     ap.add_argument("--per-row", action="store_true",
-                    help="also print one line per record, in the 3.4.5 column order")
+                    help="also print one line per record")
     a = ap.parse_args(argv)
 
     if a.in_place and a.out:

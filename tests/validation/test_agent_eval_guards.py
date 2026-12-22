@@ -4,8 +4,7 @@ WHAT IS UNDER TEST: that a folder already holding a scored run cannot be written
 into by accident, and that the two deliberate ways past that refusal behave as
 declared. This matters more than it looks: raw replies cost real model calls and
 the models are not deterministic, so an overwritten run is not recoverable by
-re-running the same command, and the frozen 2026-09-01 baseline and the
-2026-09-21 pilots are cited by the study.
+re-running the same command, and the frozen baseline is cited by the study.
 
 Every test here is OFFLINE. Nothing imports litellm, nothing calls a model and
 nothing reads the real Exports tree: the guard is deliberately placed before
@@ -309,7 +308,7 @@ def test_resume_is_refused_when_a_case_body_changed_under_the_same_id(
 
 
 def test_resume_is_refused_when_the_run_has_no_manifest(tmp_path, capsys):
-    # The 2026-09-01 baseline and the 2026-09-21 pilots predate the manifest, so
+    # Runs recorded before the manifest existed lack it, so
     # their preset and k are unrecoverable from the rows and they can never be
     # resumed; they must be re-run into a new folder instead.
     (tmp_path / agent_eval.RAW_NAME).write_text(

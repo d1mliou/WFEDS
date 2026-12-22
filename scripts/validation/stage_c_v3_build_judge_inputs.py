@@ -36,7 +36,7 @@ HERE = Path(__file__).resolve().parent
 
 
 def _load_renderer():
-    """The frozen slot renderer of 2.2, reused unchanged.
+    """The frozen slot renderer, reused unchanged.
 
     Its templates are plain Greek sentences with no label of any kind, which is
     exactly what is needed here: the structured arm's factual slots must reach the
@@ -106,7 +106,7 @@ def narrative_surface(reply, arm):
     sentences by the frozen renderer and joined to `interpretation` and
     `limitations` as one text.
 
-    Closed by the author 2026-09-22. Judging only the prose would have demanded
+    Judging only the prose would have demanded
     that the structured model repeat in prose what it had already placed correctly
     in its mandatory slots, and would then have failed it for coverage when it did
     not. The slots are part of what the answer tells the reader, so they are part

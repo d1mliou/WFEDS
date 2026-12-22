@@ -1,8 +1,7 @@
 # Deterministic pipeline (`scripts/cell2fire/`)
 
 **This is THE deterministic geospatial core** of WFEDS: a real **Cell2Fire**
-fire simulation coupled to dynamic road-network evacuation. (The old synthetic-circle
-`stub/` snapshot was removed 2026-07-03 - this folder is now the single pipeline.)
+fire simulation coupled to dynamic road-network evacuation.
 
 Cell2Fire itself is built and run inside the Docker image (on the legacy
 pre-Docker path it runs in WSL/Ubuntu; engine mods in `engine_patch/`). Shared one-off
@@ -57,8 +56,6 @@ never imports validation code)
   `cell2fire_adapter.py` → `fire_timesteps.py` → `visualize_fire.py` → `snapshot_map.py`
   → `result.json` (the LLM-facing summary). Every run isolated under
   `Fire/cell2fire/runs/<run_id>/` - never touches the canonical outputs.
-  *(An older `run_workflow.py`/`export_geojson.py` JSON-contract seam was
-  removed 2026-07-09 - confirmed unused by anything, superseded by this.)*
 
 **F. Shared** - `_paths.py` (resolves `DATA_DIR` from the OneDrive env var + dataset paths).
 

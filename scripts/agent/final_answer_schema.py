@@ -1,7 +1,7 @@
 """The structured-output contract for the Axis-3 intervention.
 
 WHY A SEPARATE MODULE: `agent.py`'s SYSTEM_PROMPT and TOOLS must stay byte-identical
-across both experimental arms, so their hashes keep pinning the frozen 2026-09-01
+across both experimental arms, so their hashes keep pinning the frozen baseline
 configuration. The contract therefore lives here and rides ONLY on `response_format`,
 attached to the post-tool completion call. Nothing here is imported by the free arm.
 

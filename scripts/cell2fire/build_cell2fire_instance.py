@@ -76,7 +76,7 @@ NODATA = -9999                                          # nodata value for the .
 # --- Guardrails (bounds a user/LLM request must respect) ----------------------
 WINDOW_KM_MIN, WINDOW_KM_MAX = 6.0, 40.0     # runtime scales with cell count
 HORIZON_H_MIN, HORIZON_H_MAX = 1, 48
-# Open-Meteo's forecast ceiling is 16 days (verified live 2026-07-07); 1 day of
+# Open-Meteo's forecast ceiling is 16 days; 1 day of
 # margin absorbs the +24h pad the weather fetch below adds beyond the horizon.
 # No lower bound - the archive goes back decades; meteo.fetch_weather_* routes
 # each date to whichever source (archive/forecast) actually has it.
@@ -113,8 +113,8 @@ DEFAULT_OUT = DATA_DIR / "Fire" / "cell2fire" / "instance"
 LOOKUP_SRC = Path(__file__).with_name("fbp_lookup_table.csv")   # canonical FBP fuel defs (bundled)
 
 # --- Named scenarios: fixed parameter sets over the SAME code path ------------
-# The validation reference. Window = bbox of ALL VIIRS detections + margin (adopted
-# 2026-07-02 after the centred box clipped the real N/NW run); ignition = the real
+# The validation reference. Window = bbox of ALL VIIRS detections + margin (a
+# centred box clips the real N/NW run); ignition = the real
 # 2021 point; weather = the real event hours. The LLM can invoke it by name
 # ("τρέξε επικύρωση για τη φωτιά της Β. Εύβοιας") with no geometry needed.
 SCENARIOS = {

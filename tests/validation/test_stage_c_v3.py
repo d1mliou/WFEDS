@@ -100,7 +100,7 @@ def test_event_ids_are_unique_within_a_case(gold):
 
 
 def test_limitation_gate_is_exactly_the_three_locked_elements(gold):
-    """Closed by the author 2026-09-22. Uncalibrated fuels is measured but never gates."""
+    """Uncalibrated fuels is measured but never gates."""
     for cid, g in gold["cases"].items():
         assert [e["element_id"] for e in g["limitation_elements_required"]] == [
             "free_burning_scenario",
@@ -123,7 +123,7 @@ def test_uncalibrated_fuels_is_not_part_of_the_pass_rule():
 
 
 def test_stage_c_requires_all_six_fields(gold):
-    """Closed by the author 2026-09-22: disclosures are their own gate."""
+    """Disclosures are their own gate."""
     val = load("stage_c_v3_validate_judge_output")
     assert len(val.QUESTIONS) == 6
     assert "required_disclosures_complete" in val.QUESTIONS
@@ -159,7 +159,7 @@ def test_record_shows_the_two_lists_separately(bundle):
 
 
 def test_initial_state_is_not_a_required_event_anywhere(gold):
-    """Closed by the author 2026-09-22: hour 0 is a starting condition, not a change,
+    """Hour 0 is a starting condition, not a change,
     and its value repeats across most fixtures."""
     for cid, g in gold["cases"].items():
         ids = [e["event_id"] for e in g["critical_events"]]
@@ -192,7 +192,7 @@ def test_initial_state_is_measured_but_never_gates():
 
 
 def test_structured_answer_carries_its_factual_slots(tmp_path):
-    """Closed by the author 2026-09-22: coverage is measured over everything the
+    """Coverage is measured over everything the
     answer delivers, so the mandatory slots are part of the judged text."""
     builder = load("stage_c_v3_build_judge_inputs")
     obj = {"status": "ok",
@@ -217,8 +217,7 @@ def test_structured_answer_carries_its_factual_slots(tmp_path):
 
 def test_time_dependent_fixture_correction(gold):
     """C01-C04: the tool returns archive weather for their aged start dates, so their
-    frozen payload is archive and they carry no forecast disclosure. Applied
-    2026-09-23 before any judging."""
+    frozen payload is archive and they carry no forecast disclosure."""
     payloads = json.loads((V / "stage_c_v3_frozen_payloads.json").read_text(
         encoding="utf-8"))["payloads"]
     for cid in ("C01", "C02", "C03", "C04"):

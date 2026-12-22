@@ -710,7 +710,7 @@ def publish_exports(run_dir, gis_dir):
     """Copy the whole diagnostic set to
     DATA_DIR/Exports/<run_id>/validation/1b_perimeter/ (the same per-run
     deliverable convention as the 1a validation, which publishes to the
-    sibling 1a_viirs/ - separated 2026-07-20 so the two pillars'
+    sibling 1a_viirs/ - separated so the two pillars'
     deliverables never mix in one flat folder)."""
     import shutil
     dest = DATA_DIR / "Exports" / run_dir.name / "validation" / "1b_perimeter"

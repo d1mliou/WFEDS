@@ -45,8 +45,8 @@ ARCHIVE_URL = "https://archive-api.open-meteo.com/v1/era5"     # reanalysis: pas
 FORECAST_URL = "https://api.open-meteo.com/v1/forecast"        # same shape, recent/future dates
 # The archive is a reanalysis product, not published instantly - dates newer than
 # this many days back may not exist there yet (silently null-padded, not an
-# error). Beyond this, fetch_weather_* route to FORECAST_URL instead. Verified
-# live against both endpoints 2026-07-07 (params/response shape identical).
+# error). Beyond this, fetch_weather_* route to FORECAST_URL instead. Both
+# endpoints share params and response shape.
 ARCHIVE_LAG_DAYS = 6
 HOURLY_VARS = ("temperature_2m", "relative_humidity_2m", "wind_speed_10m",     # the variables pulled for every request
                "wind_direction_10m", "wind_gusts_10m", "precipitation")

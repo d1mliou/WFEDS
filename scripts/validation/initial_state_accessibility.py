@@ -89,7 +89,7 @@ def hourly_counts(records, hours):
 
 
 def route_losses(records):
-    """How settlements end up without a route (review, 2026-12-03), so that
+    """How settlements end up without a route, so that
     a loss of access is not confused with a settlement that never had a route.
     Over consecutive stored hours of each settlement:
       never_routed                  ever at risk, never routed

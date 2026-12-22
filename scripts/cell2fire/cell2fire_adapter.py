@@ -17,7 +17,7 @@ Expected layout of a Cell2Fire run:
 The `.asc`/CSV grids carry NO CRS, so we ASSIGN one (EPSG:2100 for the North Evia
 study area). Cell ids are 1-based, row-major into the grid.
 
-TIME AXIS (verified 2026-07-01):  `ForestGrid<NN>.csv` index NN IS the fire period.
+TIME AXIS:  `ForestGrid<NN>.csv` index NN IS the fire period.
 A grid is written every `--gridsStep` minutes and, with `--gridsStep == --Fire-Period-
 Length == 60`, that is exactly once per fire period, so `grid NN == period NN == hour
 NN`. Proven by set-equality: the burned-cell SET of `ForestGrid<NN>` equals the
@@ -110,8 +110,8 @@ def perimeter_from_grid(grid, transform, burned_values=BURNED_VALUES):
     Diagonally-touching cells are the same fire (connectivity=8), and the union
     gets a LIGHT clean at HALF-CELL resolution: morphological closing glues the
     raster-artifact fragments (a large fire otherwise polygonises into ~1000+
-    pieces / ~15k vertices that make every downstream `distance()` crawl - the
-    per-timestep hang debugged 2026-07-02), then `simplify()` drops
+    pieces / ~15k vertices that make every downstream `distance()` crawl),
+    then `simplify()` drops
     the staircase vertices. Closing fills narrow gaps and increases the
     polygon's enclosed area; it is an analysis footprint, not an exact
     burned-cell area. The latter remains `n_cells` x cell^2.

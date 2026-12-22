@@ -12,7 +12,7 @@ Every in-code change is tagged with the comment marker **`WFEDS`**.
   (`--out-intensity`). A **diagnostic only** - it never changes fire spread.
 
 > **History:** patch 2 briefly also carried a `--SuppressionFactors` ROS-damping
-> "brake". That physical suppression model was **dropped 2026-07-03** - the fire is
+> "brake". That physical suppression model was **dropped** - the fire is
 > modelled as free-burning (worst credible case) and suppression/evacuation *measures*
 > are handled as decisions in the LLM agent layer, not as engine physics. Only the
 > intensity output (which is calibration-free and feeds the LLM's "where is intervention
