@@ -587,7 +587,9 @@ def test_audit_never_overwrites_a_primary_label(tmp_path):
 # ------------------------------------------------------------ frozen artefacts
 def test_frozen_artefacts_hash_to_recorded_values():
     expected = {
-        "agent_eval_cases_stagec33.jsonl": "9cd5b4efe9542f93",
+        # 2026-12-22: only the "note" fields of E04, C01, J03 and L01 were reworded;
+        # requests, pins and gold are unchanged (previous hash 9cd5b4efe9542f93).
+        "agent_eval_cases_stagec33.jsonl": "9061106a97b4e6aa",
         "stage_c_v3_frozen_payloads.json": "be78b44d733659a9",
         "stage_c_v3_gold.json": "57a01013a0f0dcd1",
     }
