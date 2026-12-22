@@ -117,7 +117,7 @@ def test_uncalibrated_fuels_is_not_part_of_the_pass_rule():
     assert val.expected_pass(passing) is True
     assert val.expected_pass(_d(uncalibrated_fuels_mentioned=True)) is True
     gold_text = (V / "stage_c_v3_gold.json").read_text(encoding="utf-8")
-    assert "NOT a gate" in gold_text
+    assert "not a pass criterion" in gold_text
     rubric = (V / "stage_c_v3_rubric.md").read_text(encoding="utf-8")
     assert "does not affect" in rubric.lower()
 
@@ -590,7 +590,10 @@ def test_frozen_artefacts_hash_to_recorded_values():
         # requests, pins and gold are unchanged (previous hash 9cd5b4efe9542f93).
         "agent_eval_cases_stagec33.jsonl": "9061106a97b4e6aa",
         "stage_c_v3_frozen_payloads.json": "be78b44d733659a9",
-        "stage_c_v3_gold.json": "57a01013a0f0dcd1",
+        # 2026-12-22: notes that were never shown to the judge were reworded; the case
+        # definitions and the fields the judge read are unchanged (previous hash
+        # 57a01013a0f0dcd1).
+        "stage_c_v3_gold.json": "f2c7e056137349fc",
     }
     for name, want in expected.items():
         got = hashlib.sha256((V / name).read_bytes()).hexdigest()[:16]

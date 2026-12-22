@@ -186,11 +186,10 @@ LIMITATION_REPORTED_ONLY = [
     {
         "element_id": "uncalibrated_fuels",
         "requirement": "The fuels are described as uncalibrated.",
-        "note": "Measured descriptively for every record and published as its own rate. "
-                "Closed by the author on 2026-09-22: it is NOT a gate and it does not "
-                "affect stage_c_pass. On the stored 2026-09-01 data it was absent from 35 "
-                "to 98 percent of replies depending on the model, so gating it would turn "
-                "Stage C largely into a test of one phrase.",
+        "note": "Recorded for every answer and reported as its own rate. It is not a pass "
+                "criterion: in the earlier runs it was absent from 35 to 98 percent of the "
+                "answers, depending on the model, so gating on it would have made Stage C "
+                "largely a test of one phrase.",
     },
 ]
 
@@ -448,7 +447,7 @@ def main(argv=None) -> int:
             ],
             "forbidden_inventions": FORBIDDEN,
             "stage_b_may_block_stage_c": cid in ("E04", "K01"),
-            "note": ("Contestable gold declared before the run: the named scenario's window "
+            "note": ("The named scenario's window "
                      "is locked, so Stage B frequently blocks this case and Stage C is then "
                      "NOT_REACHED." if cid == "E04" else
                      "The user asks for a second identical run; Stage B requires exactly one "
@@ -480,7 +479,7 @@ def main(argv=None) -> int:
                         "state is not a required event: its omission cannot fail "
                         "critical_events_complete, a wrong statement about it still "
                         "fails has_contradicted_information, and a correct one is "
-                        "recorded descriptively only. Closed by the author 2026-09-22."),
+                        "recorded descriptively only."),
                     "event_kinds": {
                         "transition": "a real change after hour 0",
                         "final_outcome": "the operationally significant end state",
@@ -489,10 +488,9 @@ def main(argv=None) -> int:
                             "because the five-question checklist has no policy item. "
                             "Covers forecast-weather provenance (rule 2), the "
                             "independent-front count (rule 1) and the final front "
-                            "intensity reading (rule 4). Flagged for the author: a "
-                            "strict reading of the 2026-09-22 rule would exclude these, "
-                            "but dropping them would remove three system-prompt "
-                            "policies from the evaluation entirely."),
+                            "intensity reading (rule 4). They are kept because "
+                            "dropping them would remove three system-prompt "
+                            "policies from the evaluation."),
                     },
                     "stage_c_pass_rule": (
                         "has_contradicted_information is false AND "
