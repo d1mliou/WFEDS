@@ -186,43 +186,16 @@ pip install ".[web,telegram,test]"
 python -m pytest          # all mocked - no real engine/network/keys
 ```
 
-### Agent evaluation: two ways to call the model
+### Agent evaluation
 
 The agent evaluation (`scripts/validation/agent_eval.py`) gives the model the
-agent's system prompt, its single tool and a frozen tool output, and scores the
-answer deterministically (Stages A and B) and through a judge (Stage C). The
-model can be reached in two ways, with the same prompt, tool, frozen output and
-scoring:
-
-* **API**, through LiteLLM and the presets in `scripts/agent/llm_config.py`. This
-  is the route of the GPT-5.6 Luna and Terra runs.
-* **Claude Code in headless mode**, through a Claude subscription instead of
-  API credit. The WFEDS system prompt replaces Claude Code's own, its built-in
-  tools are switched off, and the tool is served by
-  `scripts/validation/agent_eval_cli_tool.py` (MCP over stdio), which calls the
-  agent's real tool code over the frozen output. `scripts/validation/agent_eval_cli.py`
-  turns each run's transcript and tool log into a row with the same fields and
-  verdicts as the API route. `scripts/validation/agent_eval_cli_run.py` starts
-  the runs (`claude -p`, one new empty folder per run, no settings, skills or
-  memory) and scores them. This is the route of the Claude Opus 5.5
-  runs, which are not reported in the article. No API version exists on this route, so the Claude Code version
-  and its settings are recorded with each run.
-
-The run script takes `--prompt v1|v2`. `v1` (the default) is the agent's own
-system prompt, the one every evaluated model ran with. `v2` is
-`scripts/validation/system_prompt_v2.txt`, the same rules rewritten for Claude
-Opus 5.5. A session folder keeps one prompt version, and the version and the
-prompt's hash are written to its `provenance.json`. For example:
-
-```
-python scripts/validation/agent_eval_cli_run.py --name stagec33v2 --prompt v2 --cases scripts/validation/agent_eval_cases_stagec33.jsonl
-```
-
-Without `--cases` the script runs all 53 cases of `agent_eval_cases.jsonl`.
-
-`tests/validation/test_agent_eval_cli.py` checks that both routes give the model
-the same message and the same tool output, and that the command-line route
-reproduces the stored verdicts of the evaluation runs.
+agent's system prompt, its single tool and a frozen tool output. The model is
+reached through LiteLLM and the presets in `scripts/agent/llm_config.py`, which
+is the route of the GPT-5.6 Luna and Terra runs. Stages A and B are scored
+deterministically. For Stage C, an LLM judge first examines each answer against
+the criteria of `scripts/validation/stage_c_v3_rubric.md`, and the author then
+reviews every judgment against the original answer and the tool output. The
+record-level results are in `docs/agent_evaluation/`.
 
 ## Evaluation (brief)
 
